@@ -79,9 +79,7 @@ class Investment(Base):
     __table_args__ = (
         CheckConstraint("amount > 0", name="ck_investments_amount_positive"),
         Index("idx_investments_campaign", "campaign_id", "created_at"),
-        UniqueConstraint(
-            "payment_intent_id", name="uq_fund_investment_payment_intent"
-        ),
+        UniqueConstraint("payment_intent_id", name="uq_fund_investment_payment_intent"),
         {"schema": "fund"},
     )
 
@@ -97,9 +95,7 @@ class Investment(Base):
     wallet_transaction_id: Mapped[uuid.UUID | None] = mapped_column(
         PgUUID(as_uuid=True), nullable=True
     )
-    payment_intent_id: Mapped[uuid.UUID | None] = mapped_column(
-        PgUUID(as_uuid=True), nullable=True
-    )
+    payment_intent_id: Mapped[uuid.UUID | None] = mapped_column(PgUUID(as_uuid=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
@@ -113,9 +109,7 @@ class Loan(Base):
             name="ck_loans_status",
         ),
         CheckConstraint("principal_amount > 0", name="ck_loans_principal_positive"),
-        CheckConstraint(
-            "duration_months > 0 AND duration_months <= 60", name="ck_loans_duration"
-        ),
+        CheckConstraint("duration_months > 0 AND duration_months <= 60", name="ck_loans_duration"),
         Index("idx_loans_borrower", "borrower_user_id"),
         Index("idx_loans_campaign", "campaign_id"),
         {"schema": "fund"},
@@ -151,9 +145,7 @@ class Loan(Base):
 class RepaymentSchedule(Base):
     __tablename__ = "repayment_schedule"
     __table_args__ = (
-        CheckConstraint(
-            "status IN ('due','paid','late','defaulted')", name="ck_schedule_status"
-        ),
+        CheckConstraint("status IN ('due','paid','late','defaulted')", name="ck_schedule_status"),
         CheckConstraint("amount_due > 0", name="ck_schedule_amount_due_positive"),
         CheckConstraint("amount_paid >= 0", name="ck_schedule_amount_paid_positive"),
         Index("uq_schedule_loan_installment", "loan_id", "installment_no", unique=True),
@@ -226,9 +218,7 @@ class FundPaymentOrder(Base):
     loan_id: Mapped[uuid.UUID | None] = mapped_column(
         PgUUID(as_uuid=True), ForeignKey("fund.loans.id"), nullable=True
     )
-    payment_intent_id: Mapped[uuid.UUID] = mapped_column(
-        PgUUID(as_uuid=True), nullable=False
-    )
+    payment_intent_id: Mapped[uuid.UUID] = mapped_column(PgUUID(as_uuid=True), nullable=False)
     idempotency_key: Mapped[str] = mapped_column(String(128), nullable=False)
     amount: Mapped[int] = mapped_column(BigInteger, nullable=False)
     currency: Mapped[str] = mapped_column(CHAR(3), nullable=False, default="XOF")

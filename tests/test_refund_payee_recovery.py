@@ -95,8 +95,13 @@ def test_same_key_with_a_different_choice_is_an_idempotency_conflict(client, ses
 
 def test_fingerprint_without_the_flag_is_unchanged():
     # Refunds created before ticket 121 must still replay with their Idempotency-Key.
-    base = dict(client_id="diddigo", payment_intent_id=uuid.UUID(int=1), amount=100,
-                idempotency_key="k", reason="r")
+    base = dict(
+        client_id="diddigo",
+        payment_intent_id=uuid.UUID(int=1),
+        amount=100,
+        idempotency_key="k",
+        reason="r",
+    )
     old_style = CreateRefundCommand(**base).fingerprint()
     assert CreateRefundCommand(**base, recover_from_payee=False).fingerprint() == old_style
     assert CreateRefundCommand(**base, recover_from_payee=True).fingerprint() != old_style

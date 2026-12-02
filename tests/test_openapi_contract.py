@@ -12,11 +12,7 @@ def test_every_json_success_response_has_an_openapi_schema():
             for status, response in operation.get("responses", {}).items():
                 if not status.startswith("2") or status == "204":
                     continue
-                body_schema = (
-                    response.get("content", {})
-                    .get("application/json", {})
-                    .get("schema")
-                )
+                body_schema = response.get("content", {}).get("application/json", {}).get("schema")
                 if not body_schema:
                     missing.append(f"{method.upper()} {path} -> {status}")
 
@@ -66,14 +62,10 @@ def test_wallet_is_explicitly_legacy_and_deprecated_in_openapi():
 
 def test_payment_intent_verification_contract_is_exposed():
     schema = app.openapi()
-    operation = schema["paths"][
-        "/payfund/v1/payment-intents/{intent_id}/verify"
-    ]["post"]
+    operation = schema["paths"]["/payfund/v1/payment-intents/{intent_id}/verify"]["post"]
 
     assert operation["requestBody"]["content"]["application/json"]["schema"]
-    response_schema = operation["responses"]["200"]["content"]["application/json"][
-        "schema"
-    ]
+    response_schema = operation["responses"]["200"]["content"]["application/json"]["schema"]
     assert response_schema
 
     assert {"401", "403", "404", "409", "422"}.issubset(operation["responses"])

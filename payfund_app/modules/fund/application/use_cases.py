@@ -102,9 +102,7 @@ class FundUseCases:
     ) -> tuple[list[Campaign], int]:
         return self.campaigns.list_by_status(status, page, page_size)
 
-    def detail_campagne(
-        self, campaign_id: uuid.UUID
-    ) -> tuple[Campaign, list[Investment]]:
+    def detail_campagne(self, campaign_id: uuid.UUID) -> tuple[Campaign, list[Investment]]:
         campaign = self.campaigns.get(campaign_id)
         if campaign is None:
             raise CampaignNotFound()
@@ -308,16 +306,14 @@ class LoanUseCases:
         tiers : contrairement aux campagnes, un prêt est une donnée privée de l'emprunteur."""
         return self.loans.list_by_borrower(borrower_user_id, status, page, page_size)
 
-    def detail(self, loan_id: uuid.UUID, *, user_id: uuid.UUID) -> tuple[Loan, RepaymentSchedule | None]:
+    def detail(
+        self, loan_id: uuid.UUID, *, user_id: uuid.UUID
+    ) -> tuple[Loan, RepaymentSchedule | None]:
         loan = self.loans.get(loan_id)
         if loan is None or loan.borrower_user_id != user_id:
             raise LoanNotFound()
         prochaine = next(
-            (
-                e
-                for e in self.loans.echeancier(loan_id)
-                if e.status != str(InstallmentStatus.PAID)
-            ),
+            (e for e in self.loans.echeancier(loan_id) if e.status != str(InstallmentStatus.PAID)),
             None,
         )
         return loan, prochaine

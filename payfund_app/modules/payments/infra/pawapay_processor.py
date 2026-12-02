@@ -219,9 +219,7 @@ class PawapayPaymentProcessor(PawapayCallbacks):
             # the real API: only country-level restriction exists), so the customer could still
             # complete with a different operator in the same country than the one checked here.
             # verify_payment's eventual read of the real deposit is the source of truth.
-            operator = self._resolve_operator(
-                network=request.network, phone=request.customer_phone
-            )
+            operator = self._resolve_operator(network=request.network, phone=request.customer_phone)
             country = operator.rsplit("_", 1)[-1]
         else:
             if request.network and request.network not in _PROVIDER_FAMILIES:
@@ -238,7 +236,10 @@ class PawapayPaymentProcessor(PawapayCallbacks):
         payload: dict[str, Any] = {
             "depositId": deposit_id,
             "returnUrl": request.callback_url,
-            "amountDetails": {"amount": str(request.money.amount), "currency": request.money.currency},
+            "amountDetails": {
+                "amount": str(request.money.amount),
+                "currency": request.money.currency,
+            },
             "country": country,
             "reason": (request.business_reference or "DiddiPay payment")[:50],
         }
@@ -259,9 +260,9 @@ class PawapayPaymentProcessor(PawapayCallbacks):
                 status=AttemptStatus.FAILED,
                 provider_status=f"http_{response.status_code}",
                 failure_code="PAWAPAY_PAYMENT_PAGE_REJECTED",
-                failure_message=str(
-                    body.get("message") or "pawapay did not return a payment page"
-                )[:255],
+                failure_message=str(body.get("message") or "pawapay did not return a payment page")[
+                    :255
+                ],
             )
         return ProviderResult(
             provider_reference=deposit_id,
@@ -272,9 +273,7 @@ class PawapayPaymentProcessor(PawapayCallbacks):
 
     def verify_payment(self, provider_reference: str) -> ProviderResult:
         try:
-            response = self._request(
-                "verify", "GET", f"/v2/deposits/{provider_reference}"
-            )
+            response = self._request("verify", "GET", f"/v2/deposits/{provider_reference}")
         except (httpx.TimeoutException, httpx.TransportError) as exc:
             raise ProcessorCallUncertain(
                 provider_reference, "pawapay verification is unavailable"
@@ -353,9 +352,7 @@ class PawapayPaymentProcessor(PawapayCallbacks):
         try:
             response = self._request("payout", "POST", "/v2/payouts", json=payload)
         except (httpx.TimeoutException, httpx.TransportError) as exc:
-            raise ProcessorCallUncertain(
-                payout_id, "pawapay payout outcome is unknown"
-            ) from exc
+            raise ProcessorCallUncertain(payout_id, "pawapay payout outcome is unknown") from exc
 
         body = self._json(response)
         if response.status_code >= 400:
@@ -485,9 +482,7 @@ class PawapayPaymentProcessor(PawapayCallbacks):
         try:
             response = self._request("refund", "POST", "/v2/refunds", json=payload)
         except (httpx.TimeoutException, httpx.TransportError) as exc:
-            raise ProcessorCallUncertain(
-                refund_id, "pawapay refund outcome is unknown"
-            ) from exc
+            raise ProcessorCallUncertain(refund_id, "pawapay refund outcome is unknown") from exc
 
         body = self._json(response)
         if response.status_code >= 400:

@@ -85,6 +85,7 @@ def test_settlement_cannot_exceed_expected_net(session):
 
 def test_financial_summary_is_scoped_to_owning_module(client, session):
     from payfund_app.modules.payments.domain import PaymentIntentStatus
+
     intent = PaymentIntent(
         client_id="diddigo",
         business_reference="ride:summary",

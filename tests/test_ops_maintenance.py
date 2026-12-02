@@ -150,7 +150,10 @@ def test_run_housekeeping_reconciles_then_relays(session, make_user, monkeypatch
     _, account_id = make_user()
     from payfund_app.modules.wallet.application.use_cases import WalletUseCases
     from payfund_app.modules.wallet.domain.money import Money
-    from payfund_app.modules.wallet.infra.repositories import TransactionRepository, OutboxRepository
+    from payfund_app.modules.wallet.infra.repositories import (
+        TransactionRepository,
+        OutboxRepository,
+    )
 
     use_cases = WalletUseCases(session)
     transaction = TransactionRepository(session).create(

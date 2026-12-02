@@ -142,12 +142,19 @@ class PaymentWebhookUseCases:
         self.events.mark(row, status="processed", payment_attempt_id=attempt.id)
         if event.status == AttemptStatus.SUCCEEDED and not was_succeeded:
             record_payment_success(
-                intent, attempt, event_key=event.event_key,
-                outbox=self.outbox, accounting=self.accounting, fee=event.fee or 0,
+                intent,
+                attempt,
+                event_key=event.event_key,
+                outbox=self.outbox,
+                accounting=self.accounting,
+                fee=event.fee or 0,
             )
         record_payment_outcome(
-            intent, attempt, previous_status=previous_status,
-            event_key=event.event_key, outbox=self.outbox,
+            intent,
+            attempt,
+            previous_status=previous_status,
+            event_key=event.event_key,
+            outbox=self.outbox,
         )
         self.uow.commit()
         return WebhookOutcome("processed", event.event_key, str(intent.id))

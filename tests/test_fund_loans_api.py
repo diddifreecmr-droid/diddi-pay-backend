@@ -56,9 +56,7 @@ def _campagne_financee(client, session, auth, owner, investisseur, montant=250_0
 
 
 def _decaisser(session, loan_id, jour=date(2026, 7, 20)):
-    use_cases = loan_use_cases(
-        session, wallet=get_wallet_service(session), scoring=get_scoring()
-    )
+    use_cases = loan_use_cases(session, wallet=get_wallet_service(session), scoring=get_scoring())
     loan = use_cases.decaisser(loan_id, aujourd_hui=jour)
     session.commit()
     return loan
@@ -71,9 +69,7 @@ def test_simulation_reproduit_l_exemple_du_contrat(client, auth, make_user):
     user_id, _ = make_user()
     auth.as_user(user_id)
 
-    response = client.post(
-        f"{BASE}/loans/simulate", json={"amount": 200_000, "duration_months": 6}
-    )
+    response = client.post(f"{BASE}/loans/simulate", json={"amount": 200_000, "duration_months": 6})
 
     assert response.status_code == 200
     assert response.json() == {
@@ -191,9 +187,7 @@ def test_decaissement_vide_le_pool_vers_l_emprunteur(
     assert pool.amount == 50_000
 
 
-def test_decaissement_trace_le_mouvement_wallet(
-    client, auth, session, make_user, fund_account
-):
+def test_decaissement_trace_le_mouvement_wallet(client, auth, session, make_user, fund_account):
     owner, _ = make_user()
     investisseur, compte = make_user()
     fund_account(compte, 300_000)
@@ -216,16 +210,12 @@ def test_decaissement_trace_le_mouvement_wallet(
     assert detail["amount"] == 200_000
 
 
-def test_pool_insuffisant_bloque_le_decaissement(
-    client, auth, session, make_user, fund_account
-):
+def test_pool_insuffisant_bloque_le_decaissement(client, auth, session, make_user, fund_account):
     """Un pool de campagne n'est pas un compte suspense : il ne peut pas passer en négatif."""
     owner, _ = make_user()
     investisseur, compte = make_user()
     fund_account(compte, 300_000)
-    campaign_id = _campagne_financee(
-        client, session, auth, owner, investisseur, montant=50_000
-    )
+    campaign_id = _campagne_financee(client, session, auth, owner, investisseur, montant=50_000)
 
     auth.as_user(owner)
     loan_id = uuid.UUID(
@@ -318,9 +308,7 @@ def _pret_decaisse(client, auth, session, make_user, fund_account):
 def test_remboursement_solde_l_echeance_et_recredite_le_pool(
     client, auth, session, make_user, fund_account
 ):
-    owner, campaign_id, loan_id = _pret_decaisse(
-        client, auth, session, make_user, fund_account
-    )
+    owner, campaign_id, loan_id = _pret_decaisse(client, auth, session, make_user, fund_account)
 
     auth.as_user(owner)
     response = client.post(
@@ -340,9 +328,7 @@ def test_remboursement_solde_l_echeance_et_recredite_le_pool(
     assert AccountRepository(session).balance(campaign.wallet_account_id).amount == 85_500
 
 
-def test_remboursement_pin_invalide_ne_debite_pas(
-    client, auth, session, make_user, fund_account
-):
+def test_remboursement_pin_invalide_ne_debite_pas(client, auth, session, make_user, fund_account):
     owner, _, loan_id = _pret_decaisse(client, auth, session, make_user, fund_account)
     auth.as_user(owner)
 
@@ -357,12 +343,8 @@ def test_remboursement_pin_invalide_ne_debite_pas(
     assert client.get(f"{WALLET}/balance").json()["balance"] == 200_000
 
 
-def test_remboursement_trace_le_mouvement_wallet(
-    client, auth, session, make_user, fund_account
-):
-    owner, campaign_id, loan_id = _pret_decaisse(
-        client, auth, session, make_user, fund_account
-    )
+def test_remboursement_trace_le_mouvement_wallet(client, auth, session, make_user, fund_account):
+    owner, campaign_id, loan_id = _pret_decaisse(client, auth, session, make_user, fund_account)
 
     auth.as_user(owner)
     response = client.post(
@@ -423,12 +405,8 @@ def test_remboursement_superieur_a_l_echeance_refuse(
     assert error["details"] == {"installment_no": 1, "remaining": 35_500}
 
 
-def test_pret_entierement_rembourse_est_cloture(
-    client, auth, session, make_user, fund_account
-):
-    owner, campaign_id, loan_id = _pret_decaisse(
-        client, auth, session, make_user, fund_account
-    )
+def test_pret_entierement_rembourse_est_cloture(client, auth, session, make_user, fund_account):
+    owner, campaign_id, loan_id = _pret_decaisse(client, auth, session, make_user, fund_account)
     auth.as_user(owner)
     # Les 200 000 décaissés ne suffisent pas à rembourser capital + intérêts (213 000).
     fund_account(AccountRepository(session).get_by_user(owner).id, 13_000)
@@ -450,9 +428,7 @@ def test_pret_entierement_rembourse_est_cloture(
     assert AccountRepository(session).balance(campaign.wallet_account_id).amount == 263_000
 
 
-def test_remboursement_apres_cloture_refuse(
-    client, auth, session, make_user, fund_account
-):
+def test_remboursement_apres_cloture_refuse(client, auth, session, make_user, fund_account):
     owner, _, loan_id = _pret_decaisse(client, auth, session, make_user, fund_account)
     auth.as_user(owner)
     fund_account(AccountRepository(session).get_by_user(owner).id, 13_000)
@@ -473,9 +449,7 @@ def test_remboursement_apres_cloture_refuse(
     assert response.json()["error"]["code"] == "INSTALLMENT_ALREADY_PAID"
 
 
-def test_remboursement_avant_decaissement_refuse(
-    client, auth, session, make_user, fund_account
-):
+def test_remboursement_avant_decaissement_refuse(client, auth, session, make_user, fund_account):
     owner, _ = make_user()
     investisseur, compte = make_user()
     fund_account(compte, 300_000)

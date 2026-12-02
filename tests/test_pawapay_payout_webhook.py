@@ -86,8 +86,8 @@ def test_pawapay_payout_webhook_updates_ledger_and_is_idempotent(client, session
     session.add(_payout_row(payout_id))
     session.commit()
     app = client.app
-    app.dependency_overrides[get_webhook_processor_resolver] = (
-        lambda: lambda name, kind: _processor(payout_id)
+    app.dependency_overrides[get_webhook_processor_resolver] = lambda: (
+        lambda name, kind: _processor(payout_id)
     )
     app.dependency_overrides[get_processor_registry] = ProcessorRegistry
 
@@ -99,8 +99,12 @@ def test_pawapay_payout_webhook_updates_ledger_and_is_idempotent(client, session
     assert replay.status_code == 200
     assert replay.json()["status"] == "duplicate"
     assert session.get(PayoutRecord, payout_id).status == "succeeded"
-    assert session.scalar(select(FinancialJournalRecord).where(FinancialJournalRecord.payout_id == payout_id))
-    assert session.scalar(select(PaymentOutboxRecord).where(PaymentOutboxRecord.aggregate_id == payout_id))
+    assert session.scalar(
+        select(FinancialJournalRecord).where(FinancialJournalRecord.payout_id == payout_id)
+    )
+    assert session.scalar(
+        select(PaymentOutboxRecord).where(PaymentOutboxRecord.aggregate_id == payout_id)
+    )
     event = session.scalar(select(ProviderEventRecord))
     assert event.status == "processed"
     assert event.payout_id == payout_id
@@ -111,8 +115,8 @@ def test_pawapay_payout_webhook_rejects_amount_mismatch_without_posting(client, 
     session.add(_payout_row(payout_id))
     session.commit()
     app = client.app
-    app.dependency_overrides[get_webhook_processor_resolver] = (
-        lambda: lambda name, kind: _processor(payout_id)
+    app.dependency_overrides[get_webhook_processor_resolver] = lambda: (
+        lambda name, kind: _processor(payout_id)
     )
     app.dependency_overrides[get_processor_registry] = ProcessorRegistry
 
@@ -121,7 +125,12 @@ def test_pawapay_payout_webhook_rejects_amount_mismatch_without_posting(client, 
     assert response.status_code == 200
     assert response.json()["status"] == "failed"
     assert session.get(PayoutRecord, payout_id).status == "processing"
-    assert session.scalar(select(FinancialJournalRecord).where(FinancialJournalRecord.payout_id == payout_id)) is None
+    assert (
+        session.scalar(
+            select(FinancialJournalRecord).where(FinancialJournalRecord.payout_id == payout_id)
+        )
+        is None
+    )
     event = session.scalar(select(ProviderEventRecord))
     assert event.status == "failed"
     assert event.error_message == "provider amount mismatch"

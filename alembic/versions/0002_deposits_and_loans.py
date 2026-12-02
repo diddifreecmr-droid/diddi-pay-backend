@@ -33,9 +33,7 @@ def upgrade() -> None:
     op.add_column(
         "transactions", sa.Column("amount", sa.Numeric(14, 2), nullable=True), schema="wallet"
     )
-    op.add_column(
-        "transactions", sa.Column("currency", sa.CHAR(3), nullable=True), schema="wallet"
-    )
+    op.add_column("transactions", sa.Column("currency", sa.CHAR(3), nullable=True), schema="wallet")
     op.add_column(
         "transactions",
         sa.Column("provider_reference", sa.String(100), nullable=True),
@@ -46,9 +44,7 @@ def upgrade() -> None:
         sa.Column("reverses_transaction_id", postgresql.UUID(as_uuid=True), nullable=True),
         schema="wallet",
     )
-    op.create_index(
-        "idx_transactions_account", "transactions", ["account_id"], schema="wallet"
-    )
+    op.create_index("idx_transactions_account", "transactions", ["account_id"], schema="wallet")
 
     # --- fund.loans ---------------------------------------------------------
     op.create_table(
@@ -111,9 +107,7 @@ def upgrade() -> None:
         sa.Column("installment_no", sa.SmallInteger(), nullable=False),
         sa.Column("due_date", sa.Date(), nullable=False),
         sa.Column("amount_due", sa.Numeric(14, 2), nullable=False),
-        sa.Column(
-            "amount_paid", sa.Numeric(14, 2), nullable=False, server_default=sa.text("0")
-        ),
+        sa.Column("amount_paid", sa.Numeric(14, 2), nullable=False, server_default=sa.text("0")),
         sa.Column("status", sa.String(20), nullable=False, server_default="due"),
         sa.Column("paid_at", sa.DateTime(timezone=True), nullable=True),
         sa.CheckConstraint(

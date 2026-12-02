@@ -141,7 +141,12 @@ def _jeko(settings: Settings) -> JekoPaymentProcessor:
 PLUGINS: tuple[ProcessorPlugin, ...] = (
     # Free, no credentials: always registered so reconciliation can resolve any attempt
     # stamped "sandbox", whatever the current mode (SCRUM-511).
-    ProcessorPlugin(name="sandbox", adapter=SandboxPaymentProcessor, required=(), build=lambda settings: SandboxPaymentProcessor()),
+    ProcessorPlugin(
+        name="sandbox",
+        adapter=SandboxPaymentProcessor,
+        required=(),
+        build=lambda settings: SandboxPaymentProcessor(),
+    ),
     ProcessorPlugin(
         name="paystack",
         adapter=PaystackPaymentProcessor,

@@ -249,9 +249,7 @@ def withdraw(
         status=transaction.status,
         provider_reference=transaction.provider_reference,
     )
-    return PendingOperationResponse(
-        transaction_id=transaction.id, status=transaction.status
-    )
+    return PendingOperationResponse(transaction_id=transaction.id, status=transaction.status)
 
 
 @router.post("/transfer", response_model=TransferResponse, status_code=201)
@@ -405,9 +403,7 @@ def list_transactions(
 def get_transaction(
     transaction_id: uuid.UUID, user: CurrentUserDep, session: SessionDep
 ) -> TransactionDetail:
-    transaction, entry = WalletUseCases(session).consulter_transaction(
-        user.user_id, transaction_id
-    )
+    transaction, entry = WalletUseCases(session).consulter_transaction(user.user_id, transaction_id)
     return TransactionDetail(
         id=transaction.id,
         type=transaction.type,
@@ -580,9 +576,7 @@ _RECONCILE_LOG_MAPPING: dict[str, tuple[str | None, str]] = {
 }
 
 
-@router.post(
-    "/ops/paystack/reconcile/{transaction_id}", response_model=PaystackReconcileResponse
-)
+@router.post("/ops/paystack/reconcile/{transaction_id}", response_model=PaystackReconcileResponse)
 @router.post("/ops/wallet/reconcile/{transaction_id}", response_model=PaystackReconcileResponse)
 def reconcile_wallet_transaction(
     transaction_id: uuid.UUID,
@@ -668,9 +662,7 @@ def paystack_reconciliation_summary(user: CurrentUserDep, session: SessionDep):
     return summary
 
 
-@router.get(
-    "/ops/paystack/{transaction_id}", response_model=PaystackTransactionInspectionResponse
-)
+@router.get("/ops/paystack/{transaction_id}", response_model=PaystackTransactionInspectionResponse)
 def inspect_paystack_transaction(
     transaction_id: uuid.UUID,
     user: CurrentUserDep,

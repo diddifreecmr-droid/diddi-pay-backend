@@ -27,9 +27,7 @@ STORE_ID = "0ae7d8e1-a033-491a-9048-7e90c4364889"
 
 
 def processor(handler):
-    client = httpx.Client(
-        transport=httpx.MockTransport(handler), base_url="https://api.jeko.test"
-    )
+    client = httpx.Client(transport=httpx.MockTransport(handler), base_url="https://api.jeko.test")
     return JekoPaymentProcessor(
         api_key="jeko_not-real",
         api_key_id="id-not-real",
@@ -143,7 +141,9 @@ def test_initialize_maps_each_supported_network_to_its_payment_method():
 
         def handler(http_request, _captured=captured):
             _captured["body"] = json.loads(http_request.content)
-            return httpx.Response(200, json={"id": "pr-x", "redirectUrl": "https://pay.jeko.africa/pr/pr-x"})
+            return httpx.Response(
+                200, json={"id": "pr-x", "redirectUrl": "https://pay.jeko.africa/pr/pr-x"}
+            )
 
         processor(handler).initialize_payment(request(network=network))
         assert captured["body"]["paymentDetails"]["data"]["paymentMethod"] == network
@@ -308,7 +308,9 @@ def test_create_payout_unsupported_network_rejected_before_http():
 
     with pytest.raises(ProcessorRequestRejected):
         processor(unreached).create_payout(
-            payout_request(destination={"type": "mobile_money", "phone": "+2250503456789", "network": "xyz"})
+            payout_request(
+                destination={"type": "mobile_money", "phone": "+2250503456789", "network": "xyz"}
+            )
         )
 
 

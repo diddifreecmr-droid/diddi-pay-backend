@@ -34,11 +34,7 @@ def _ensure_version_table_capacity(connection) -> None:
     inspector = inspect(connection)
     if not inspector.has_table("alembic_version"):
         connection.execute(
-            text(
-                "CREATE TABLE alembic_version ("
-                "version_num VARCHAR(128) NOT NULL PRIMARY KEY"
-                ")"
-            )
+            text("CREATE TABLE alembic_version (version_num VARCHAR(128) NOT NULL PRIMARY KEY)")
         )
         return
 
@@ -53,10 +49,7 @@ def _ensure_version_table_capacity(connection) -> None:
     length = getattr(column["type"], "length", None) if column else None
     if length is not None and length < 128:
         connection.execute(
-            text(
-                "ALTER TABLE alembic_version "
-                "ALTER COLUMN version_num TYPE VARCHAR(128)"
-            )
+            text("ALTER TABLE alembic_version ALTER COLUMN version_num TYPE VARCHAR(128)")
         )
 
 

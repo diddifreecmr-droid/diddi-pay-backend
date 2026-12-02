@@ -66,7 +66,9 @@ def test_pawapay_deposit_callback_succeeds_payment_intent_once(client, session):
         status=PaymentIntentStatus.REQUIRES_ACTION,
         attempt_status=AttemptStatus.REQUIRES_ACTION,
     )
-    app.dependency_overrides[get_webhook_processor_resolver] = lambda: lambda name, kind: _processor()
+    app.dependency_overrides[get_webhook_processor_resolver] = lambda: (
+        lambda name, kind: _processor()
+    )
     body = {
         "depositId": attempt.provider_reference,
         "status": "COMPLETED",
@@ -108,7 +110,9 @@ def test_pawapay_refund_callback_updates_refund_and_ledger_once(client, session)
     )
     RefundRepository(session).add(refund, client_id="diddigo", processor="pawapay")
     session.commit()
-    app.dependency_overrides[get_webhook_processor_resolver] = lambda: lambda name, kind: _processor()
+    app.dependency_overrides[get_webhook_processor_resolver] = lambda: (
+        lambda name, kind: _processor()
+    )
     body = {
         "refundId": refund.provider_reference,
         "status": "COMPLETED",
@@ -126,9 +130,12 @@ def test_pawapay_refund_callback_updates_refund_and_ledger_once(client, session)
     assert replay.json()["status"] == "duplicate"
     session.expire_all()
     assert PaymentIntentRepository(session).get(intent.id).refunded_amount == 2_000
-    assert RefundRepository(session).get_by_provider_reference(
-        "pawapay", refund.provider_reference
-    ).status == RefundStatus.SUCCEEDED
+    assert (
+        RefundRepository(session)
+        .get_by_provider_reference("pawapay", refund.provider_reference)
+        .status
+        == RefundStatus.SUCCEEDED
+    )
     assert session.scalar(
         select(FinancialJournalRecord).where(FinancialJournalRecord.event_type == "refund")
     )

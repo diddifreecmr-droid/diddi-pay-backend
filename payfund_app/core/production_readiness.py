@@ -49,7 +49,10 @@ def _access_and_safety_errors(settings: Settings) -> list[str]:
         errors.append("QR_SIGNING_SECRET must be rotated")
     if not settings.support_client_id_set:
         errors.append("SUPPORT_CLIENT_IDS must not be empty")
-    if settings.payment_event_transport == "redis_stream" and not settings.payment_redis_stream.strip():
+    if (
+        settings.payment_event_transport == "redis_stream"
+        and not settings.payment_redis_stream.strip()
+    ):
         errors.append("PAYMENT_REDIS_STREAM must not be empty")
     return errors
 

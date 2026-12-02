@@ -90,9 +90,7 @@ def test_transfert_p2p_deplace_les_fonds(client, auth, session, make_user, fund_
     assert _solde(client, auth, destinataire) == 2000
 
 
-def test_transfert_ecrit_deux_lignes_a_somme_nulle(
-    client, auth, session, make_user, fund_account
-):
+def test_transfert_ecrit_deux_lignes_a_somme_nulle(client, auth, session, make_user, fund_account):
     emetteur, compte_emetteur = make_user()
     make_user(phone="+2250701111111")
     fund_account(compte_emetteur, 10_000)
@@ -112,8 +110,7 @@ def test_transfert_ecrit_deux_lignes_a_somme_nulle(
     )
     assert len(entries) == 2
     signe = sum(
-        int(e.amount) if e.direction == str(Direction.CREDIT) else -int(e.amount)
-        for e in entries
+        int(e.amount) if e.direction == str(Direction.CREDIT) else -int(e.amount) for e in entries
     )
     assert signe == 0
 
@@ -199,9 +196,7 @@ def test_idempotency_key_obligatoire(client, auth, make_user):
     assert response.json()["error"]["code"] == "IDEMPOTENCY_KEY_REQUIRED"
 
 
-def test_meme_cle_rejouee_ne_debite_qu_une_fois(
-    client, auth, session, make_user, fund_account
-):
+def test_meme_cle_rejouee_ne_debite_qu_une_fois(client, auth, session, make_user, fund_account):
     """Contrat §0 : « la deuxième requête renvoie le résultat de la première sans rejouer »."""
     emetteur, compte = make_user()
     make_user(phone="+2250701111111")
@@ -222,10 +217,7 @@ def test_meme_cle_rejouee_ne_debite_qu_une_fois(
     total_entries = session.scalar(
         select(func.count()).select_from(
             select(LedgerEntry)
-            .where(
-                LedgerEntry.transaction_id
-                == uuid.UUID(premiere.json()["transaction_id"])
-            )
+            .where(LedgerEntry.transaction_id == uuid.UUID(premiere.json()["transaction_id"]))
             .subquery()
         )
     )
@@ -311,9 +303,7 @@ def test_paiement_marchand_pin_invalide_ne_debite_pas(
     assert _solde(client, auth, payeur) == 10_000
 
 
-def test_paiement_vers_un_compte_non_marchand(
-    client, auth, make_user, fund_account, set_pin
-):
+def test_paiement_vers_un_compte_non_marchand(client, auth, make_user, fund_account, set_pin):
     payeur, compte = make_user()
     set_pin(payeur)
     _, compte_ordinaire = make_user()
@@ -340,9 +330,7 @@ def test_lookup_recipient_affiche_un_nom_cache(client, auth, make_user):
     assert "1111" in response.json()["display_name"]
 
 
-def test_pin_set_change_and_reset_recovery(
-    client, auth, session, make_user, fund_account
-):
+def test_pin_set_change_and_reset_recovery(client, auth, session, make_user, fund_account):
     user_id, account_id = make_user(phone="+2250701111111")
     auth.as_user(user_id)
 
@@ -454,9 +442,7 @@ def test_step_up_otp_required_for_large_transfer(client, auth, make_user, fund_a
     assert response.json()["error"]["code"] == "STEP_UP_OTP_REQUIRED"
 
 
-def test_step_up_threshold_is_configurable(
-    client, auth, make_user, fund_account, monkeypatch
-):
+def test_step_up_threshold_is_configurable(client, auth, make_user, fund_account, monkeypatch):
     monkeypatch.setenv("WALLET_STEP_UP_THRESHOLD_XOF", "70000")
     get_settings.cache_clear()
     user_id, compte = make_user()
@@ -494,9 +480,7 @@ def test_step_up_proof_allows_sensitive_transfer(client, auth, make_user, fund_a
     assert response.status_code == 201
 
 
-def test_step_up_proof_is_one_time_for_distinct_transfers(
-    client, auth, make_user, fund_account
-):
+def test_step_up_proof_is_one_time_for_distinct_transfers(client, auth, make_user, fund_account):
     user_id, compte = make_user()
     make_user(phone="+2250701111111")
     fund_account(compte, 150_000)
@@ -567,9 +551,7 @@ def test_admin_reset_pin_audits_action(client, auth, session, make_user):
     assert len(body["recovery_codes"]) == 6
 
 
-def test_historique_filtrable_par_module_d_origine(
-    client, auth, session, make_user, fund_account
-):
+def test_historique_filtrable_par_module_d_origine(client, auth, session, make_user, fund_account):
     payeur, compte = make_user()
     fund_account(compte, 20_000)
     marchand = AccountRepository(session).create(
@@ -632,9 +614,7 @@ def test_detail_transaction_d_un_tiers_est_invisible(
     assert response.json()["error"]["code"] == "TRANSACTION_NOT_FOUND"
 
 
-def test_detail_transaction_donne_le_sens_du_mouvement(
-    client, auth, make_user, fund_account
-):
+def test_detail_transaction_donne_le_sens_du_mouvement(client, auth, make_user, fund_account):
     emetteur, compte = make_user()
     destinataire, _ = make_user(phone="+2250701111111")
     fund_account(compte, 10_000)

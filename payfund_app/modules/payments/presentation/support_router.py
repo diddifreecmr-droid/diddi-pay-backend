@@ -137,9 +137,9 @@ def get_support_payment_context(
     session: SessionDep,
     _: Annotated[ServicePrincipal, Depends(require_support_reader)],
 ) -> SupportPaymentContextResponse:
-    context = SupportPaymentContextQueries(
-        SqlSupportPaymentContextRepository(session)
-    ).get(payment_intent_id)
+    context = SupportPaymentContextQueries(SqlSupportPaymentContextRepository(session)).get(
+        payment_intent_id
+    )
     if context is None:
         raise NotFound("Contexte paiement introuvable.", code="PAYMENT_CONTEXT_NOT_FOUND")
     return SupportPaymentContextResponse.model_validate(context, from_attributes=True)
@@ -208,16 +208,25 @@ def request_support_refund(
     if payment_intent is None:
         raise NotFound("PaymentIntent introuvable.", code="PAYMENT_INTENT_NOT_FOUND")
     if payment_intent.money.currency != payload.currency.upper():
-        raise Conflict("La devise du remboursement ne correspond pas au paiement.", code="REFUND_CURRENCY_MISMATCH")
+        raise Conflict(
+            "La devise du remboursement ne correspond pas au paiement.",
+            code="REFUND_CURRENCY_MISMATCH",
+        )
     # recover_from_payee only counts when set (ticket 121), so support actions recorded
     # before that field existed keep their fingerprint and still replay cleanly.
-    excluded = {"idempotency_key"} if payload.recover_from_payee else {"idempotency_key", "recover_from_payee"}
+    excluded = (
+        {"idempotency_key"}
+        if payload.recover_from_payee
+        else {"idempotency_key", "recover_from_payee"}
+    )
     fingerprint = request_fingerprint(payload.model_dump(exclude=excluded))
     actions = SupportRefundActionRepository(session)
     existing = actions.get_by_idempotency(principal.client_id, idempotency_key)
     if existing is not None:
         if existing.request_fingerprint != fingerprint:
-            raise Conflict("Cette clé a déjà été utilisée pour une autre demande.", code="IDEMPOTENCY_CONFLICT")
+            raise Conflict(
+                "Cette clé a déjà été utilisée pour une autre demande.", code="IDEMPOTENCY_CONFLICT"
+            )
         return SupportRefundResponse(
             action_id=existing.id,
             status=existing.status,
@@ -280,7 +289,11 @@ def request_support_refund(
         )
     except (PaymentNotFound, PaymentOperationConflict) as exc:
         session.rollback()
-        status_code = "REFUND_REQUEST_NOT_ELIGIBLE" if isinstance(exc, PaymentOperationConflict) else "PAYMENT_NOT_FOUND"
+        status_code = (
+            "REFUND_REQUEST_NOT_ELIGIBLE"
+            if isinstance(exc, PaymentOperationConflict)
+            else "PAYMENT_NOT_FOUND"
+        )
         raise Conflict(str(exc), code=status_code) from exc
     except IdempotencyConflict as exc:
         session.rollback()

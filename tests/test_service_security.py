@@ -24,9 +24,7 @@ def _configure(monkeypatch, claims):
     monkeypatch.setattr(
         security,
         "_client",
-        lambda: SimpleNamespace(
-            get_signing_key_from_jwt=lambda _: SimpleNamespace(key="key")
-        ),
+        lambda: SimpleNamespace(get_signing_key_from_jwt=lambda _: SimpleNamespace(key="key")),
     )
     monkeypatch.setattr(jwt, "decode", lambda *args, **kwargs: claims)
 

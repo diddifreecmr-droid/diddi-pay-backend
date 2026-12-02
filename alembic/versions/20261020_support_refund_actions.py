@@ -16,7 +16,12 @@ depends_on: str | Sequence[str] | None = None
 def upgrade() -> None:
     op.create_table(
         "support_refund_actions",
-        sa.Column("id", postgresql.UUID(as_uuid=True), server_default=sa.text("uuid_generate_v4()"), primary_key=True),
+        sa.Column(
+            "id",
+            postgresql.UUID(as_uuid=True),
+            server_default=sa.text("uuid_generate_v4()"),
+            primary_key=True,
+        ),
         sa.Column("client_id", sa.String(length=64), nullable=False),
         sa.Column("command_id", sa.String(length=128), nullable=False),
         sa.Column("idempotency_key", sa.String(length=128), nullable=False),
@@ -31,14 +36,22 @@ def upgrade() -> None:
         sa.Column("reason_code", sa.String(length=80), nullable=False),
         sa.Column("reason", sa.String(length=500), nullable=False),
         sa.Column("status", sa.String(length=20), nullable=False),
-        sa.Column("result", postgresql.JSONB(), server_default=sa.text("'{}'::jsonb"), nullable=False),
-        sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
-        sa.Column("updated_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
+        sa.Column(
+            "result", postgresql.JSONB(), server_default=sa.text("'{}'::jsonb"), nullable=False
+        ),
+        sa.Column(
+            "created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False
+        ),
+        sa.Column(
+            "updated_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False
+        ),
         sa.CheckConstraint(
             "status IN ('processing','succeeded','failed','unknown')",
             name="ck_support_refund_action_status",
         ),
-        sa.UniqueConstraint("client_id", "idempotency_key", name="uq_support_refund_action_idempotency"),
+        sa.UniqueConstraint(
+            "client_id", "idempotency_key", name="uq_support_refund_action_idempotency"
+        ),
         sa.UniqueConstraint("client_id", "command_id", name="uq_support_refund_action_command"),
         schema="payments",
     )

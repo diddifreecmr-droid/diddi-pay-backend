@@ -119,9 +119,7 @@ class Money:
 
     def _check_same_currency(self, other: Money) -> None:
         if self.currency != other.currency:
-            raise InvalidAmount(
-                f"Devises incompatibles : {self.currency} et {other.currency}."
-            )
+            raise InvalidAmount(f"Devises incompatibles : {self.currency} et {other.currency}.")
 
     def __add__(self, other: Money) -> Money:
         self._check_same_currency(other)
@@ -141,8 +139,10 @@ class Money:
             raise InvalidAmount("Un taux de change doit être strictement positif.")
         exponent_cible = devise(cible).exponent
         montant_cible = (
-            self.major_amount * Decimal(taux)
-        ).scaleb(exponent_cible).quantize(Decimal("1"), rounding=ROUND_HALF_UP)
+            (self.major_amount * Decimal(taux))
+            .scaleb(exponent_cible)
+            .quantize(Decimal("1"), rounding=ROUND_HALF_UP)
+        )
         return Money(int(montant_cible), cible)
 
     def is_zero(self) -> bool:
@@ -184,9 +184,7 @@ class Balance:
 
     def couvre(self, montant: Money) -> bool:
         if self.currency != montant.currency:
-            raise InvalidAmount(
-                f"Devises incompatibles : {self.currency} et {montant.currency}."
-            )
+            raise InvalidAmount(f"Devises incompatibles : {self.currency} et {montant.currency}.")
         return self.amount >= montant.amount
 
     def __str__(self) -> str:

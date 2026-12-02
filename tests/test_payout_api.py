@@ -73,9 +73,7 @@ def test_create_restaurant_payout_is_idempotent_and_emits_callback(client, sessi
     assert len(journals) == 1
     entries = list(
         session.scalars(
-            select(FinancialEntryRecord).where(
-                FinancialEntryRecord.journal_id == journals[0].id
-            )
+            select(FinancialEntryRecord).where(FinancialEntryRecord.journal_id == journals[0].id)
         )
     )
     assert {(entry.account, entry.direction) for entry in entries} == {
@@ -132,9 +130,7 @@ def test_create_refuses_simulated_processor_by_default(session):
             )
         )
     assert (
-        session.scalar(
-            select(PayoutRecord).where(PayoutRecord.idempotency_key == "guard-test-1")
-        )
+        session.scalar(select(PayoutRecord).where(PayoutRecord.idempotency_key == "guard-test-1"))
         is None
     )
 
@@ -257,9 +253,7 @@ def test_beneficiary_destination_unknown_type_is_rejected_at_the_schema_boundary
     response = client.post(
         BASE,
         headers=HEADERS,
-        json=payload(
-            beneficiary_destination={"type": "bank_transfer", "account_number": "123"}
-        ),
+        json=payload(beneficiary_destination={"type": "bank_transfer", "account_number": "123"}),
     )
 
     assert response.status_code == 422

@@ -63,12 +63,8 @@ class Account(Base):
             unique=True,
             postgresql_where=text("user_id IS NOT NULL"),
         ),
-        CheckConstraint(
-            "account_type IN ('user','merchant','technical')", name="ck_accounts_type"
-        ),
-        CheckConstraint(
-            "status IN ('active','frozen','closed')", name="ck_accounts_status"
-        ),
+        CheckConstraint("account_type IN ('user','merchant','technical')", name="ck_accounts_type"),
+        CheckConstraint("status IN ('active','frozen','closed')", name="ck_accounts_status"),
         CheckConstraint(
             "(account_type = 'technical') OR (user_id IS NOT NULL)",
             name="ck_accounts_owner_required",
@@ -169,15 +165,11 @@ class Transaction(Base):
         PgUUID(as_uuid=True), nullable=True
     )
     # Unicité globale : c'est elle qui rend le rejeu impossible (Architecture §4).
-    idempotency_key: Mapped[str | None] = mapped_column(
-        String(100), nullable=True, unique=True
-    )
+    idempotency_key: Mapped[str | None] = mapped_column(String(100), nullable=True, unique=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
-    completed_at: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True), nullable=True
-    )
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class GatewayAccount(Base):
@@ -270,13 +262,9 @@ class KycDocument(Base):
     __tablename__ = "kyc_documents"
     __table_args__ = (
         Index("idx_kyc_documents_user", "user_id", "created_at"),
-        CheckConstraint(
-            "user_id <> '00000000-0000-0000-0000-000000000000'", name="ck_kyc_user"
-        ),
+        CheckConstraint("user_id <> '00000000-0000-0000-0000-000000000000'", name="ck_kyc_user"),
         CheckConstraint("file_id <> ''", name="ck_kyc_file_id"),
-        CheckConstraint(
-            "status IN ('pending','verified','rejected')", name="ck_kyc_status"
-        ),
+        CheckConstraint("status IN ('pending','verified','rejected')", name="ck_kyc_status"),
         {"schema": "wallet"},
     )
 
@@ -307,12 +295,8 @@ class TransactionPin(Base):
     )
     pin_hash: Mapped[str] = mapped_column(String(128), nullable=False)
     pin_salt: Mapped[str] = mapped_column(String(64), nullable=False)
-    failed_attempts: Mapped[int] = mapped_column(
-        nullable=False, server_default=text("0")
-    )
-    locked_until: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True), nullable=True
-    )
+    failed_attempts: Mapped[int] = mapped_column(nullable=False, server_default=text("0"))
+    locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
@@ -334,9 +318,7 @@ class TransactionPinRecoveryCode(Base):
         nullable=False,
     )
     code_hash: Mapped[str] = mapped_column(String(128), nullable=False, unique=True)
-    consumed_at: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True), nullable=True
-    )
+    consumed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
@@ -397,9 +379,7 @@ class PinRecoveryAudit(Base):
     account_id: Mapped[uuid.UUID] = mapped_column(
         PgUUID(as_uuid=True), ForeignKey("wallet.accounts.id"), nullable=False
     )
-    actor_user_id: Mapped[uuid.UUID | None] = mapped_column(
-        PgUUID(as_uuid=True), nullable=True
-    )
+    actor_user_id: Mapped[uuid.UUID | None] = mapped_column(PgUUID(as_uuid=True), nullable=True)
     action: Mapped[str] = mapped_column(String(40), nullable=False)
     reason: Mapped[str] = mapped_column(String(200), nullable=False)
     metadata_json: Mapped[dict | None] = mapped_column("metadata", JSONB, nullable=True)
@@ -441,9 +421,7 @@ class WebhookInboxEvent(Base):
         Index("idx_webhook_inbox_provider_event", "provider", "event_key"),
         CheckConstraint("provider <> ''", name="ck_webhook_inbox_provider"),
         CheckConstraint("event_key <> ''", name="ck_webhook_inbox_event_key"),
-        CheckConstraint(
-            "status IN ('received','processed')", name="ck_webhook_inbox_status"
-        ),
+        CheckConstraint("status IN ('received','processed')", name="ck_webhook_inbox_status"),
         {"schema": "wallet"},
     )
 
@@ -452,9 +430,7 @@ class WebhookInboxEvent(Base):
     event_key: Mapped[str] = mapped_column(String(180), nullable=False, unique=True)
     payload: Mapped[dict] = mapped_column(JSONB, nullable=False)
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="received")
-    processed_at: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True), nullable=True
-    )
+    processed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )

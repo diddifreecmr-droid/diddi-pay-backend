@@ -214,9 +214,7 @@ def test_payment_processor_mode_is_strict_and_explicit_processor_overrides(
             },
         )
 
-    _mock_outbound(
-        monkeypatch, paystack_handler=paystack_handler, pawapay_handler=pawapay_handler
-    )
+    _mock_outbound(monkeypatch, paystack_handler=paystack_handler, pawapay_handler=pawapay_handler)
 
     mobile_money_key = f"dispatch-mtn-{uuid.uuid4()}"
     response = client.post(
@@ -257,9 +255,7 @@ def test_payment_processor_mode_is_strict_and_explicit_processor_overrides(
     assert _processor_for(session, override_response.json()["id"]) == "pawapay"
 
 
-def test_explicit_processor_network_mismatch_is_not_rerouted(
-    monkeypatch, client, session
-):
+def test_explicit_processor_network_mismatch_is_not_rerouted(monkeypatch, client, session):
     monkeypatch.setenv("PAYMENT_PROCESSOR_MODE", "paystack")
     monkeypatch.setenv("PAYSTACK_SECRET_KEY", "sk_test_not_a_real_secret")
     monkeypatch.setenv("PAWAPAY_API_TOKEN", "sandbox-token-not-real")

@@ -62,9 +62,7 @@ def _configure_payfund_logger(level) -> None:
     logger.disabled = False
     logger.setLevel(level)
     logger.propagate = False
-    if not any(
-        getattr(handler, "_diddipay_stream", False) for handler in logger.handlers
-    ):
+    if not any(getattr(handler, "_diddipay_stream", False) for handler in logger.handlers):
         stream = logging.StreamHandler()
         stream.setFormatter(JsonFormatter())
         stream._diddipay_stream = True  # type: ignore[attr-defined]
@@ -113,9 +111,7 @@ def _sync_file_sink(root: logging.Logger, path) -> None:
             root.removeHandler(handler)
             handler.close()
     if path:
-        file_handler = next(
-            (h for h in logger.handlers if isinstance(h, BoundedFileHandler)), None
-        )
+        file_handler = next((h for h in logger.handlers if isinstance(h, BoundedFileHandler)), None)
         if file_handler is None:
             file_handler = BoundedFileHandler(path)
             file_handler.setFormatter(JsonFormatter())
@@ -143,9 +139,7 @@ def _sync_otlp_sink(root: logging.Logger, settings) -> None:
             root.removeHandler(handler)
             handler.close()
     if endpoint:
-        handler = next(
-            (h for h in logger.handlers if isinstance(h, OTLPJsonHandler)), None
-        )
+        handler = next((h for h in logger.handlers if isinstance(h, OTLPJsonHandler)), None)
         if handler is None:
             handler = OTLPJsonHandler(endpoint)
             handler.setFormatter(JsonFormatter())
@@ -153,14 +147,10 @@ def _sync_otlp_sink(root: logging.Logger, settings) -> None:
         root.addHandler(handler)
 
 
-def build_log_payload(
-    level: str, message: str, fields: dict[str, Any]
-) -> dict[str, Any]:
+def build_log_payload(level: str, message: str, fields: dict[str, Any]) -> dict[str, Any]:
     from payfund_app.core.observability.identity import resource_attributes
 
-    safe_fields = {
-        key: value for key, value in fields.items() if key not in _RESERVED_FIELDS
-    }
+    safe_fields = {key: value for key, value in fields.items() if key not in _RESERVED_FIELDS}
     aliases = {
         "method": "http.request.method",
         "route": "http.route",
@@ -172,14 +162,10 @@ def build_log_payload(
     if "error.type" in safe_fields:
         safe_fields.setdefault("error.code", "operation_failed")
         safe_fields.setdefault("error.message", "Operation failed")
-    normalized = {"warning": "warn", "critical": "fatal"}.get(
-        level.lower(), level.lower()
-    )
+    normalized = {"warning": "warn", "critical": "fatal"}.get(level.lower(), level.lower())
     payload = {
         "schema_version": "1.0.0",
-        "timestamp": datetime.now(UTC)
-        .isoformat(timespec="milliseconds")
-        .replace("+00:00", "Z"),
+        "timestamp": datetime.now(UTC).isoformat(timespec="milliseconds").replace("+00:00", "Z"),
         "level": normalized
         if normalized in {"debug", "info", "warn", "error", "fatal"}
         else "info",
@@ -226,11 +212,7 @@ class JsonFormatter(logging.Formatter):
                     }
                 )
             # Server access logs carry raw URLs and IPs. The ASGI middleware owns access events.
-            message = (
-                "server.access"
-                if record.name == "uvicorn.access"
-                else record.getMessage()
-            )
+            message = "server.access" if record.name == "uvicorn.access" else record.getMessage()
             payload = build_log_payload(record.levelname, "library.event", fields)
             payload["message"] = redact(message)
             return serialize_payload(payload)
@@ -238,9 +220,7 @@ class JsonFormatter(logging.Formatter):
             from payfund_app.core.observability.metrics import TELEMETRY_DROPPED
 
             TELEMETRY_DROPPED.labels("logs", "serialization").inc()
-            return serialize_payload(
-                build_log_payload("error", "logging.serialization.failed", {})
-            )
+            return serialize_payload(build_log_payload("error", "logging.serialization.failed", {}))
 
 
 def emit(level: str, message: str, **fields) -> None:

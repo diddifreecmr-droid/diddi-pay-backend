@@ -24,8 +24,7 @@ class SqlPaymentAccountingSummaryRepository:
         successful_processor = (
             select(PaymentAttemptRecord.processor)
             .where(
-                PaymentAttemptRecord.payment_intent_id
-                == FinancialJournalRecord.payment_intent_id,
+                PaymentAttemptRecord.payment_intent_id == FinancialJournalRecord.payment_intent_id,
                 PaymentAttemptRecord.status == "succeeded",
             )
             .limit(1)

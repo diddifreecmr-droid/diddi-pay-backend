@@ -105,7 +105,9 @@ def test_login_sends_both_api_key_and_api_password():
             return httpx.Response(200, json=_TOKEN_OK)
         return httpx.Response(200, json={"payment_url": "https://pay.cinetpay.net/x"})
 
-    client = httpx.Client(transport=httpx.MockTransport(dispatch), base_url="https://api.cinetpay.net")
+    client = httpx.Client(
+        transport=httpx.MockTransport(dispatch), base_url="https://api.cinetpay.net"
+    )
     proc = CinetpayPaymentProcessor(
         api_key="sk_test_abc",
         api_password="pwd-not-real",
@@ -204,9 +206,7 @@ def test_initialize_success_maps_to_requires_action_redirect():
     assert result.provider_reference == str(attempt_id)
     assert result.next_action.type == NextActionType.REDIRECT
     assert result.next_action.url == "https://secure.cinetpay.net/checkout/ptk"
-    assert result.provider_metadata["notify_token_sha256"] == hashlib.sha256(
-        b"ntk"
-    ).hexdigest()
+    assert result.provider_metadata["notify_token_sha256"] == hashlib.sha256(b"ntk").hexdigest()
     assert result.provider_metadata["transaction_id"] == "cp-1"
 
 
@@ -434,7 +434,11 @@ def test_create_payout_rejects_unknown_network():
     with pytest.raises(ProcessorRequestRejected, match="network"):
         processor(unreached).create_payout(
             payout_request(
-                destination={"type": "mobile_money", "phone": "+2250503456789", "network": "bitcoin"}
+                destination={
+                    "type": "mobile_money",
+                    "phone": "+2250503456789",
+                    "network": "bitcoin",
+                }
             )
         )
 
@@ -480,7 +484,9 @@ def test_verify_payout_success():
     # Flat top-level status, matching the live /v1/payment verify shape (no `data` wrapper).
     def handler(http_request):
         assert http_request.url.path.startswith("/v1/transfer/")
-        return httpx.Response(200, json={"code": 200, "status": "SUCCESS", "transaction_id": "tr-9"})
+        return httpx.Response(
+            200, json={"code": 200, "status": "SUCCESS", "transaction_id": "tr-9"}
+        )
 
     result = processor(handler).verify_payout("tr-9")
     assert result.status == PayoutStatus.SUCCEEDED

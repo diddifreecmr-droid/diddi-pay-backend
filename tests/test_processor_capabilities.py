@@ -177,8 +177,8 @@ def test_refund_on_processor_without_refund_is_refused_and_not_persisted(client,
     assert response.json()["error"]["code"] == "PAYMENT_OPERATION_CONFLICT"
     session.expire_all()
     count = session.scalar(
-        select(func.count()).select_from(RefundRecord).where(
-            RefundRecord.payment_intent_id == intent.id
-        )
+        select(func.count())
+        .select_from(RefundRecord)
+        .where(RefundRecord.payment_intent_id == intent.id)
     )
     assert count == 0

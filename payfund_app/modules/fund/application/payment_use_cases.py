@@ -138,9 +138,7 @@ class FundPaymentUseCases:
         )
         return FundPaymentOrderView(order, payment)
 
-    def apply_event(
-        self, *, event_id: uuid.UUID, event_type: str, data: dict
-    ) -> str:
+    def apply_event(self, *, event_id: uuid.UUID, event_type: str, data: dict) -> str:
         if not self.inbox.add_once(event_id=event_id, event_type=event_type, payload=data):
             self.uow.commit()
             return "duplicate"

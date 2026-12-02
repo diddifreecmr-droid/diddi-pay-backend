@@ -40,18 +40,12 @@ def test_payment_event_delivery_is_signed_and_marked_delivered(session):
         repo,
         SqlAlchemyUnitOfWork(session),
         HttpSignedCallbackSender(client),
-        {
-            "diddigo": CallbackTarget(
-                "https://go.test/webhooks/diddipay", "secret"
-            )
-        },
+        {"diddigo": CallbackTarget("https://go.test/webhooks/diddipay", "secret")},
     ).run()
 
     request = captured["request"]
     envelope = json.loads(request.content)
-    expected_signature = hmac.new(
-        b"secret", request.content, hashlib.sha256
-    ).hexdigest()
+    expected_signature = hmac.new(b"secret", request.content, hashlib.sha256).hexdigest()
     assert result.delivered == 1
     assert row.status == "delivered"
     assert request.headers["X-DiddiPay-Event-ID"] == str(row.id)
@@ -97,9 +91,7 @@ def test_diddifood_payout_callback_is_signed_and_contains_correlation(session):
 
     request = captured["request"]
     envelope = json.loads(request.content)
-    expected = hmac.new(
-        b"food-callback-secret", request.content, hashlib.sha256
-    ).hexdigest()
+    expected = hmac.new(b"food-callback-secret", request.content, hashlib.sha256).hexdigest()
     assert result.delivered == 1
     assert row.status == "delivered"
     assert request.headers["X-DiddiPay-Signature"] == expected
@@ -123,11 +115,7 @@ def test_failed_delivery_is_scheduled_for_retry(session):
         repo,
         SqlAlchemyUnitOfWork(session),
         HttpSignedCallbackSender(client),
-        {
-            "diddigo": CallbackTarget(
-                "https://go.test/webhooks/diddipay", "secret"
-            )
-        },
+        {"diddigo": CallbackTarget("https://go.test/webhooks/diddipay", "secret")},
     ).run()
 
     assert result.retried == 1

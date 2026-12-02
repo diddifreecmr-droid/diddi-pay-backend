@@ -37,7 +37,9 @@ from payfund_app.ops import maintenance
 
 
 def _paystack(handler):
-    client = httpx.Client(transport=httpx.MockTransport(handler), base_url="https://api.paystack.test")
+    client = httpx.Client(
+        transport=httpx.MockTransport(handler), base_url="https://api.paystack.test"
+    )
     return PaystackPaymentProcessor(
         secret_key="sk_test_secret", base_url="https://api.paystack.test", client=client
     )
@@ -48,7 +50,15 @@ def test_paystack_verify_refund_reads_final_state_and_amount():
         assert request.method == "GET" and request.url.path == "/refund/15581137"
         return httpx.Response(
             200,
-            json={"status": True, "data": {"id": 15581137, "status": "processed", "amount": 40_000, "currency": "XOF"}},
+            json={
+                "status": True,
+                "data": {
+                    "id": 15581137,
+                    "status": "processed",
+                    "amount": 40_000,
+                    "currency": "XOF",
+                },
+            },
         )
 
     result = _paystack(handler).verify_refund("15581137")
@@ -61,7 +71,9 @@ def test_paystack_verify_refund_reads_final_state_and_amount():
 @pytest.mark.parametrize("provider_status", ["pending", "processing", "needs-attention"])
 def test_paystack_unfinished_refund_keeps_waiting(provider_status):
     def handler(request):
-        return httpx.Response(200, json={"status": True, "data": {"id": 1, "status": provider_status}})
+        return httpx.Response(
+            200, json={"status": True, "data": {"id": 1, "status": provider_status}}
+        )
 
     assert _paystack(handler).verify_refund("1").status == RefundStatus.PROCESSING
 
@@ -160,17 +172,22 @@ def _use_registry(monkeypatch, *processors):
 
 def _refund_events(session):
     return session.scalar(
-        select(func.count()).select_from(PaymentOutboxRecord).where(
-            PaymentOutboxRecord.event_type == "diddipay.refund.succeeded.v1"
-        )
+        select(func.count())
+        .select_from(PaymentOutboxRecord)
+        .where(PaymentOutboxRecord.event_type == "diddipay.refund.succeeded.v1")
     )
 
 
 def test_stuck_paystack_refund_is_finished_once(monkeypatch, session):
     intent, refund = _processing_refund(session)
     fake = _FakePaystack(
-        RefundResult(provider_reference=refund.provider_reference, status=RefundStatus.SUCCEEDED,
-                     provider_status="processed", amount=400, currency="XOF")
+        RefundResult(
+            provider_reference=refund.provider_reference,
+            status=RefundStatus.SUCCEEDED,
+            provider_status="processed",
+            amount=400,
+            currency="XOF",
+        )
     )
     _use_registry(monkeypatch, fake)
 
@@ -191,8 +208,15 @@ def test_refund_amount_mismatch_is_not_applied(monkeypatch, session):
     intent, refund = _processing_refund(session, amount=400)
     _use_registry(
         monkeypatch,
-        _FakePaystack(RefundResult(provider_reference=refund.provider_reference, status=RefundStatus.SUCCEEDED,
-                                   provider_status="processed", amount=999, currency="XOF")),
+        _FakePaystack(
+            RefundResult(
+                provider_reference=refund.provider_reference,
+                status=RefundStatus.SUCCEEDED,
+                provider_status="processed",
+                amount=999,
+                currency="XOF",
+            )
+        ),
     )
 
     result = maintenance.reconcile_pending_refunds(session)
@@ -219,8 +243,13 @@ def test_unfinished_refund_stays_processing(monkeypatch, session):
     _, refund = _processing_refund(session)
     _use_registry(
         monkeypatch,
-        _FakePaystack(RefundResult(provider_reference=refund.provider_reference, status=RefundStatus.PROCESSING,
-                                   provider_status="pending")),
+        _FakePaystack(
+            RefundResult(
+                provider_reference=refund.provider_reference,
+                status=RefundStatus.PROCESSING,
+                provider_status="pending",
+            )
+        ),
     )
 
     result = maintenance.reconcile_pending_refunds(session)
@@ -242,15 +271,23 @@ def test_stuck_pawapay_refund_is_finished_by_reading_it_back(monkeypatch, sessio
         assert request.url.path == f"/v2/refunds/{refund.provider_reference}"
         return httpx.Response(
             200,
-            json={"status": "FOUND", "data": {"refundId": refund.provider_reference,
-                                              "status": "COMPLETED", "amount": "400.00",
-                                              "currency": "XOF"}},
+            json={
+                "status": "FOUND",
+                "data": {
+                    "refundId": refund.provider_reference,
+                    "status": "COMPLETED",
+                    "amount": "400.00",
+                    "currency": "XOF",
+                },
+            },
         )
 
     pawapay = PawapayPaymentProcessor(
         api_token="sandbox-token-not-real",
         base_url="https://api.pawapay.test",
-        client=httpx.Client(transport=httpx.MockTransport(handler), base_url="https://api.pawapay.test"),
+        client=httpx.Client(
+            transport=httpx.MockTransport(handler), base_url="https://api.pawapay.test"
+        ),
     )
     _use_registry(monkeypatch, pawapay)
 

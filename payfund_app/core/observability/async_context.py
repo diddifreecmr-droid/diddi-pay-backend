@@ -31,9 +31,7 @@ def processing_context(carrier, *, attempt=1):
     carrier = {
         k: v
         for k, v in carrier.items()
-        if k in {"traceparent", "tracestate", "request_id"}
-        and isinstance(v, str)
-        and len(v) <= 512
+        if k in {"traceparent", "tracestate", "request_id"} and isinstance(v, str) and len(v) <= 512
     }
     parent = trace.get_current_span(_propagator.extract(carrier)).get_span_context()
     request_id = carrier.get("request_id", "")

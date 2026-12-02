@@ -20,7 +20,10 @@ class CreatePaymentIntentRequest(BaseModel):
         max_length=32,
         description="Optional processor override; otherwise PAYMENT_PROCESSOR_MODE is used",
     )
-    amount: MoneyAmount = Field(gt=0, description="Positive amount; for XOF, 5000 means 5,000 XOF. A decimal is rounded to the nearest franc, .5 up")
+    amount: MoneyAmount = Field(
+        gt=0,
+        description="Positive amount; for XOF, 5000 means 5,000 XOF. A decimal is rounded to the nearest franc, .5 up",
+    )
     currency: Literal["XOF"] = "XOF"
     payer_user_id: uuid.UUID | None = None
     payee_user_id: uuid.UUID | None = None
@@ -133,9 +136,7 @@ class VerifyPaymentIntentRequest(BaseModel):
     required_amount: MoneyAmount | None = Field(
         default=None,
         gt=0,
-        description=(
-            "Minimum amount to cover in XOF when verification_mode=coverage"
-        ),
+        description=("Minimum amount to cover in XOF when verification_mode=coverage"),
     )
     currency: Literal["XOF"] = "XOF"
     business_reference: str = Field(min_length=1, max_length=128)
@@ -144,13 +145,9 @@ class VerifyPaymentIntentRequest(BaseModel):
     def validate_amount_for_mode(self) -> VerifyPaymentIntentRequest:
         if self.verification_mode == "exact":
             if self.amount is None or self.required_amount is not None:
-                raise ValueError(
-                    "exact verification requires amount and forbids required_amount"
-                )
+                raise ValueError("exact verification requires amount and forbids required_amount")
         elif self.required_amount is None or self.amount is not None:
-            raise ValueError(
-                "coverage verification requires required_amount and forbids amount"
-            )
+            raise ValueError("coverage verification requires required_amount and forbids amount")
         return self
 
 
@@ -188,7 +185,10 @@ class RefundWebhookResponse(BaseModel):
 class CreateRefundRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    amount: MoneyAmount = Field(gt=0, description="Amount to refund; for XOF, 5000 means 5,000 XOF. A decimal is rounded to the nearest franc, .5 up")
+    amount: MoneyAmount = Field(
+        gt=0,
+        description="Amount to refund; for XOF, 5000 means 5,000 XOF. A decimal is rounded to the nearest franc, .5 up",
+    )
     reason: str | None = Field(default=None, max_length=255)
     recover_from_payee: bool = Field(
         default=False,
@@ -256,7 +256,10 @@ class CreatePayoutRequest(BaseModel):
     # business identity, e.g. a restaurant UUID). None outside local/test, where payouts
     # resolve to a simulated processor and no real destination is needed.
     beneficiary_destination: BeneficiaryDestination | None = None
-    amount: MoneyAmount = Field(gt=0, description="Positive integer amount in XOF. A decimal is rounded to the nearest franc, .5 up")
+    amount: MoneyAmount = Field(
+        gt=0,
+        description="Positive integer amount in XOF. A decimal is rounded to the nearest franc, .5 up",
+    )
     currency: Literal["XOF"] = "XOF"
     metadata: dict[str, Any] = Field(default_factory=dict)
 

@@ -30,9 +30,7 @@ def test_le_marchand_genere_son_propre_qr_statique(client, auth, session, make_u
     marchand_id = _marchand(session, proprietaire)
 
     auth.as_user(proprietaire)
-    response = client.post(
-        f"{BASE}/qr/generate", json={"merchant_account_id": str(marchand_id)}
-    )
+    response = client.post(f"{BASE}/qr/generate", json={"merchant_account_id": str(marchand_id)})
 
     assert response.status_code == 201
     body = response.json()
@@ -104,9 +102,7 @@ def test_seul_le_proprietaire_peut_generer_le_qr(client, auth, session, make_use
     marchand_id = _marchand(session, proprietaire)
 
     auth.as_user(tiers)
-    response = client.post(
-        f"{BASE}/qr/generate", json={"merchant_account_id": str(marchand_id)}
-    )
+    response = client.post(f"{BASE}/qr/generate", json={"merchant_account_id": str(marchand_id)})
 
     assert response.status_code == 403
     assert response.json()["error"]["code"] == "NOT_MERCHANT_ACCOUNT_OWNER"
@@ -132,9 +128,7 @@ def test_generation_sur_compte_marchand_gele_refusee(client, auth, session, make
     session.commit()
 
     auth.as_user(proprietaire)
-    response = client.post(
-        f"{BASE}/qr/generate", json={"merchant_account_id": str(marchand_id)}
-    )
+    response = client.post(f"{BASE}/qr/generate", json={"merchant_account_id": str(marchand_id)})
 
     assert response.status_code == 409
     assert response.json()["error"]["code"] == "ACCOUNT_NOT_ACTIVE"
@@ -148,9 +142,7 @@ def test_generation_ne_deplace_aucun_fonds_pas_de_cle_d_idempotence(
     marchand_id = _marchand(session, proprietaire)
 
     auth.as_user(proprietaire)
-    response = client.post(
-        f"{BASE}/qr/generate", json={"merchant_account_id": str(marchand_id)}
-    )
+    response = client.post(f"{BASE}/qr/generate", json={"merchant_account_id": str(marchand_id)})
     assert response.status_code == 201
 
 
@@ -256,9 +248,7 @@ def test_verification_d_un_qr_expire(client, auth, session, make_user):
 # --- Parcours complet : générer → vérifier → payer -----------------------------
 
 
-def test_parcours_complet_qr_puis_paiement(
-    client, auth, session, make_user, fund_account, set_pin
-):
+def test_parcours_complet_qr_puis_paiement(client, auth, session, make_user, fund_account, set_pin):
     proprietaire, _ = make_user()
     payeur, compte_payeur = make_user()
     set_pin(payeur)

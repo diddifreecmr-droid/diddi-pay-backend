@@ -112,9 +112,7 @@ class InvestmentRepository:
 
     def by_wallet_transaction(self, wallet_transaction_id: uuid.UUID) -> Investment | None:
         return self.session.scalar(
-            select(Investment).where(
-                Investment.wallet_transaction_id == wallet_transaction_id
-            )
+            select(Investment).where(Investment.wallet_transaction_id == wallet_transaction_id)
         )
 
     def latest_for_campaign(self, campaign_id: uuid.UUID, limit: int = 10) -> list[Investment]:
@@ -136,9 +134,7 @@ class FundPaymentOrderRepository:
         if not for_update:
             return self.session.get(FundPaymentOrder, order_id)
         return self.session.scalar(
-            select(FundPaymentOrder)
-            .where(FundPaymentOrder.id == order_id)
-            .with_for_update()
+            select(FundPaymentOrder).where(FundPaymentOrder.id == order_id).with_for_update()
         )
 
     def by_idempotency(self, key: str) -> FundPaymentOrder | None:

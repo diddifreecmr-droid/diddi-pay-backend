@@ -64,9 +64,7 @@ def test_fastapi_extracts_incoming_traceparent() -> None:
     assert response.status_code == 200
     assert response.json()["trace_id"] == TRACE_ID
     assert exporter.get_finished_spans()
-    assert "+237600000000" not in str(
-        [span.attributes for span in exporter.get_finished_spans()]
-    )
+    assert "+237600000000" not in str([span.attributes for span in exporter.get_finished_spans()])
 
 
 def test_httpx_injects_traceparent_into_provider_call() -> None:
@@ -77,9 +75,7 @@ def test_httpx_injects_traceparent_into_provider_call() -> None:
         captured["traceparent"] = request.headers["traceparent"]
         return httpx.Response(200)
 
-    client = httpx.Client(
-        transport=httpx.MockTransport(handler), base_url="https://provider.test"
-    )
+    client = httpx.Client(transport=httpx.MockTransport(handler), base_url="https://provider.test")
     HTTPXClientInstrumentor.instrument_client(
         client,
         tracer_provider=provider,

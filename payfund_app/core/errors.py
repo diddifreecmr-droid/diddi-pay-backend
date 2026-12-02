@@ -1,6 +1,6 @@
 """Format d'erreur unique de l'écosystème (DiddiFreeID_Contrat_API.md §0).
 
-    {"error": {"code": "...", "message": "...", "details": null}}
+{"error": {"code": "...", "message": "...", "details": null}}
 """
 
 from typing import Any
@@ -138,9 +138,7 @@ def register_exception_handlers(app: FastAPI) -> None:
         )
 
     @app.exception_handler(RequestValidationError)
-    async def _validation_error(
-        request: Request, exc: RequestValidationError
-    ) -> JSONResponse:
+    async def _validation_error(request: Request, exc: RequestValidationError) -> JSONResponse:
         details = [
             {"field": ".".join(str(p) for p in e["loc"][1:]), "reason": e["msg"]}
             for e in exc.errors()
@@ -177,7 +175,5 @@ def register_exception_handlers(app: FastAPI) -> None:
         )
         return JSONResponse(
             status_code=exc.status_code,
-            content=error_body(
-                codes.get(exc.status_code, "HTTP_ERROR"), str(exc.detail)
-            ),
+            content=error_body(codes.get(exc.status_code, "HTTP_ERROR"), str(exc.detail)),
         )

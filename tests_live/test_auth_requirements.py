@@ -17,8 +17,16 @@ _RANDOM_ID = str(uuid.uuid4())
 
 PROTECTED_ROUTES: list[tuple[str, str, dict | None]] = [
     ("GET", "/wallet/balance", None),
-    ("POST", "/wallet/deposit", {"provider": "orange_money", "amount": 1000, "phone": "+2250700000000"}),
-    ("POST", "/wallet/withdraw", {"provider": "orange_money", "amount": 1000, "phone": "+2250700000000"}),
+    (
+        "POST",
+        "/wallet/deposit",
+        {"provider": "orange_money", "amount": 1000, "phone": "+2250700000000"},
+    ),
+    (
+        "POST",
+        "/wallet/withdraw",
+        {"provider": "orange_money", "amount": 1000, "phone": "+2250700000000"},
+    ),
     ("POST", "/wallet/transfer", {"recipient_phone": "+2250700000000", "amount": 1000}),
     ("POST", "/wallet/pay/merchant", {"merchant_account_id": _RANDOM_ID, "amount": 1000}),
     ("POST", "/wallet/qr/generate", {"merchant_account_id": _RANDOM_ID}),
