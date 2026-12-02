@@ -15,7 +15,7 @@ from payfund_app.core.observability.metrics import (
     observe_application_error,
     observe_http_request,
 )
-from payfund_app.shared_kernel.logging import emit
+from payfund_app.shared_kernel.infra.logging import emit
 
 _REQUEST_ID_RE = re.compile(r"^[A-Za-z0-9._-]{1,128}$")
 

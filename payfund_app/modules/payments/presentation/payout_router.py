@@ -40,7 +40,7 @@ from payfund_app.modules.payments.presentation.schemas import (
     PayoutFinancialSummaryResponse,
     PayoutResponse,
 )
-from payfund_app.shared_kernel.logging import emit
+from payfund_app.shared_kernel.infra.logging import emit
 
 router = APIRouter(prefix="/payouts", tags=["payouts"])
 

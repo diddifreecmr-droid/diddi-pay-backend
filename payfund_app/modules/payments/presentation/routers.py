@@ -66,7 +66,7 @@ from payfund_app.modules.payments.presentation.schemas import (
     VerifyPaymentIntentRequest,
     VerifyPaymentIntentResponse,
 )
-from payfund_app.shared_kernel.logging import emit
+from payfund_app.shared_kernel.infra.logging import emit
 
 router = APIRouter(prefix="/payment-intents", tags=["payments"])
 

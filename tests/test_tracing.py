@@ -20,7 +20,7 @@ from payfund_app.core.observability.tracing import (
     configure_tracing,
     current_trace_fields,
 )
-from payfund_app.shared_kernel.logging import build_log_payload
+from payfund_app.shared_kernel.infra.logging import build_log_payload
 
 
 TRACE_ID = "0af7651916cd43dd8448eb211c80319c"

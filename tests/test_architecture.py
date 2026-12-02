@@ -68,6 +68,10 @@ def _module_layer(path: Path) -> tuple[str | None, str | None]:
     parts = _parts(path)
     if len(parts) >= 3 and parts[0] == "modules":
         return parts[1], parts[2]
+    # Standard section 9, rules 14/15 (ticket 210): shared technical code lives in
+    # shared_kernel/infra/ and counts as an infrastructure layer.
+    if len(parts) >= 3 and parts[0] == "shared_kernel" and parts[1] == "infra":
+        return "shared_kernel", "infra"
     return None, None
 
 
@@ -103,6 +107,10 @@ def collect_violations() -> set[str]:
             _is_under(name, banned) for name in imports for banned in TELEMETRY_MODULES
         ):
             violations.add(f"{layer}-reads-telemetry {rel}")
+        if top == "shared_kernel" and layer != "infra" and any(
+            _is_under(name, banned) for name in imports for banned in FORBIDDEN_IN_DOMAIN
+        ):
+            violations.add(f"shared-kernel-imports-technology {rel}")
         if layer == "infra" and _imports_layer(imports, "presentation"):
             violations.add(f"infra-imports-presentation {rel}")
         if _is_settings_reader(imports):

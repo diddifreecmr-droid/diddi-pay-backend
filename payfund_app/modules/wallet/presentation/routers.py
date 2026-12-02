@@ -71,8 +71,8 @@ from payfund_app.modules.wallet.presentation.schemas import (
     VerifyQrResponse,
     WithdrawRequest,
 )
-from payfund_app.shared_kernel.events.bus import get_bus
-from payfund_app.shared_kernel.logging import emit
+from payfund_app.shared_kernel.infra.events.bus import get_bus
+from payfund_app.shared_kernel.infra.logging import emit
 
 router = APIRouter(prefix="/wallet", tags=["wallet-legacy"], deprecated=True)
 

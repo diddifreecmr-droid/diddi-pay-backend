@@ -13,7 +13,7 @@ from payfund_app.modules.wallet.infra.repositories import (
     ReconciliationLogRepository,
     TransactionRepository,
 )
-from payfund_app.shared_kernel.events.bus import InMemoryEventBus, set_bus
+from payfund_app.shared_kernel.infra.events.bus import InMemoryEventBus, set_bus
 
 BASE = "/payfund/v1/wallet"
 

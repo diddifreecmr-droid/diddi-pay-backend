@@ -59,7 +59,7 @@ from payfund_app.modules.wallet.presentation.deps import (  # noqa: E402
     get_current_user,
     get_step_up_proof_verifier,
 )
-from payfund_app.shared_kernel.events.bus import InMemoryEventBus, set_bus  # noqa: E402
+from payfund_app.shared_kernel.infra.events.bus import InMemoryEventBus, set_bus  # noqa: E402
 
 TABLES = [
     "fund.payment_event_inbox",

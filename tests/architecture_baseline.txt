@@ -9,5 +9,4 @@ file-over-800-lines payfund_app/modules/wallet/application/use_cases.py
 file-over-800-lines payfund_app/modules/wallet/presentation/routers.py
 infra-imports-presentation payfund_app/modules/fund/infra/payment_orchestrator.py
 settings-read-outside-allowed-layers payfund_app/modules/wallet/application/qr_service.py
-settings-read-outside-allowed-layers payfund_app/shared_kernel/events/bus.py
-settings-read-outside-allowed-layers payfund_app/shared_kernel/logging.py
+shared-kernel-imports-technology payfund_app/shared_kernel/contracts/identity_provider.py

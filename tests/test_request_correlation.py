@@ -108,7 +108,7 @@ def test_worker_run_gets_its_own_execution_id_and_resets():
 
 
 def test_uvicorn_access_log_is_off():
-    from payfund_app.shared_kernel.logging import configure_logging
+    from payfund_app.shared_kernel.infra.logging import configure_logging
 
     configure_logging()
 

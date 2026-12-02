@@ -43,8 +43,8 @@ from payfund_app.modules.payments.presentation.webhook_router import (
 from payfund_app.modules.wallet.infra import subscribers as wallet_subscribers
 from payfund_app.modules.wallet.presentation.routers import router as wallet_router
 from payfund_app.ops.maintenance import relay_outbox_events
-from payfund_app.shared_kernel.events.bus import RedisEventBus, get_bus
-from payfund_app.shared_kernel.logging import configure_logging, emit
+from payfund_app.shared_kernel.infra.events.bus import RedisEventBus, get_bus
+from payfund_app.shared_kernel.infra.logging import configure_logging, emit
 
 configure_logging()
 

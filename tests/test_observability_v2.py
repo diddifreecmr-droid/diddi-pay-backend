@@ -17,7 +17,7 @@ from payfund_app.core.config import Settings, get_settings
 from payfund_app.core.observability import otlp_logging
 from payfund_app.core.observability.metrics import TELEMETRY_DROPPED
 from payfund_app.core.observability.tracing import otlp_endpoint
-from payfund_app.shared_kernel.logging import configure_logging, emit, logger
+from payfund_app.shared_kernel.infra.logging import configure_logging, emit, logger
 
 
 def test_standard_settings_and_legacy_precedence(monkeypatch):
