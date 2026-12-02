@@ -53,6 +53,10 @@ def main(argv: list[str] | None = None) -> int:
     os.environ["OBSERVABILITY_COMPONENT"] = "worker"
     get_settings.cache_clear()
     configure_logging()
+    # P4 (ticket 176): outgoing calls carry X-Request-ID in every command, tracing or not.
+    from payfund_app.core.observability.tracing import install_request_id_propagation
+
+    install_request_id_propagation()
     parser = argparse.ArgumentParser(prog="python -m payfund_app.ops")
     sub = parser.add_subparsers(dest="command", required=True)
 

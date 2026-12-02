@@ -73,6 +73,9 @@ def configure_logging() -> None:
         external = logging.getLogger(name)
         external.handlers.clear()
         external.propagate = True
+    # P3 (ticket 176): one access line per request, http.request.completed / .failed from
+    # the ASGI middleware. Uvicorn's own access log would duplicate it as server.access.
+    logging.getLogger("uvicorn.access").disabled = True
     from payfund_app.core.observability.metrics import initialize_identity
 
     initialize_identity()

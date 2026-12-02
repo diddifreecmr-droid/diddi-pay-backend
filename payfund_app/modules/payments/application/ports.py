@@ -387,7 +387,13 @@ class PaymentEventSenderPort(Protocol):
         event_type: str,
         occurred_at: datetime,
         payload: Mapping[str, Any],
-    ) -> None: ...
+        telemetry_context: Mapping[str, Any] | None = None,
+        attempt: int = 1,
+    ) -> None:
+        """Deliver one event. `telemetry_context` is the correlation captured when the
+        event was created (request_id, traceparent); the adapter restores it around the
+        call so the delivery is linked to the original request."""
+        ...
 
     def mark(
         self,
