@@ -285,7 +285,13 @@ class ProviderEventRepository:
             status="received",
         )
         self.session.add(row)
-        self.session.flush()
+        try:
+            self.session.flush()
+        except IntegrityError as exc:
+            # A concurrent callback already stored this (processor, event_key). Application
+            # code sees PersistenceConflict, never the database driver's error (ticket 209).
+            self.session.rollback()
+            raise PersistenceConflict() from exc
         return row
 
     def mark(

@@ -6,8 +6,7 @@ import hashlib
 from collections.abc import Mapping
 from dataclasses import dataclass
 
-from sqlalchemy.exc import IntegrityError
-
+from payfund_app.modules.payments.application.errors import PersistenceConflict
 from payfund_app.modules.payments.application.payouts import PayoutUseCases
 from payfund_app.modules.payments.application.processor_router import require_webhook
 from payfund_app.modules.payments.application.ports import (
@@ -70,7 +69,7 @@ class PayoutWebhookUseCases:
                 )
                 # The callback may be retried after a timeout. The inbox is the durable barrier.
                 self.uow.commit()
-            except IntegrityError:
+            except PersistenceConflict:
                 # A concurrent callback won the unique inbox key. Roll back the failed flush,
                 # then continue from the durable row instead of returning a provider retryable
                 # 500.
