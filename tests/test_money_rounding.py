@@ -3,7 +3,6 @@
 import uuid
 from decimal import Decimal
 
-import httpx
 import pytest
 
 from payfund_app.modules.payments.infra.cinetpay_processor import CinetpayPaymentProcessor

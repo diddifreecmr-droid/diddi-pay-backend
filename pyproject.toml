@@ -74,20 +74,12 @@ max-complexity = 15
 "scripts/**" = ["TID251", "T20"]
 
 # baseline (standard section 9) - remove the line when fixed
-"payfund_app/core/production_readiness.py" = ["C901"]
 "payfund_app/modules/wallet/application/exchange.py" = ["TID251"]
 "payfund_app/modules/wallet/application/ledger.py" = ["TID251", "F401"]
 "payfund_app/modules/wallet/application/qr_service.py" = ["TID251"]
 "payfund_app/modules/wallet/application/use_cases.py" = ["TID251", "F401"]
 "payfund_app/modules/wallet/infra/wallet_service.py" = ["F401"]
 "payfund_app/modules/wallet/presentation/routers.py" = ["F401"]
-"payfund_app/ops/__main__.py" = ["C901", "T201"]
-"tests/test_money_rounding.py" = ["F401"]
-"tests/test_payment_reconciliation.py" = ["E702"]
-"tests/test_paystack_flow.py" = ["F401"]
-"tests/test_tracing.py" = ["F401"]
-"tests/test_wallet_ops.py" = ["F841"]
-"tests/test_wallet_qr_api.py" = ["F841"]
 "tests_live/identity_client.py" = ["T201"]
 
 [tool.setuptools.packages.find]

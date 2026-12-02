@@ -222,7 +222,7 @@ def test_verification_d_un_qr_expire(client, auth, session, make_user):
     marchand_id = _marchand(session, proprietaire)
 
     auth.as_user(proprietaire)
-    token = client.post(
+    client.post(
         f"{BASE}/qr/generate",
         json={
             "merchant_account_id": str(marchand_id),

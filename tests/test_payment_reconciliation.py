@@ -49,8 +49,11 @@ def test_reconciliation_recovers_missed_success_webhook(session):
     intents, attempts = PaymentIntentRepository(session), PaymentAttemptRepository(session)
     intent = PaymentIntent(client_id="diddigo", business_reference="ride:reconcile", money=Money(5000), idempotency_key=str(uuid.uuid4()), request_fingerprint="a"*64, status=PaymentIntentStatus.PROCESSING)
     attempt = PaymentAttempt(payment_intent_id=intent.id, processor="paystack", money=intent.money, attempt_number=1, status=AttemptStatus.UNKNOWN, provider_reference="dpi_reconcile", updated_at=datetime.now(UTC)-timedelta(minutes=10))
-    intents.add(intent); attempts.add(attempt); session.commit()
-    registry = ProcessorRegistry(); registry.register(SuccessfulProcessor())
+    intents.add(intent)
+    attempts.add(attempt)
+    session.commit()
+    registry = ProcessorRegistry()
+    registry.register(SuccessfulProcessor())
     events = ProviderEventRepository(session)
     uow = SqlAlchemyUnitOfWork(session)
     outbox = PaymentOutboxRepository(session)
@@ -80,13 +83,16 @@ def test_reconciliation_rejects_reference_mismatch_without_effects(session):
     intents, attempts = PaymentIntentRepository(session), PaymentAttemptRepository(session)
     intent = PaymentIntent(client_id="diddigo", business_reference="ride:mismatch", money=Money(5000), idempotency_key=str(uuid.uuid4()), request_fingerprint="a"*64, status=PaymentIntentStatus.PROCESSING)
     attempt = PaymentAttempt(payment_intent_id=intent.id, processor="paystack", money=intent.money, attempt_number=1, status=AttemptStatus.UNKNOWN, provider_reference="dpi_expected", updated_at=datetime.now(UTC)-timedelta(minutes=10))
-    intents.add(intent); attempts.add(attempt); session.commit()
+    intents.add(intent)
+    attempts.add(attempt)
+    session.commit()
 
     class WrongReference(SuccessfulProcessor):
         def verify_payment(self, provider_reference):
             return ProviderResult("dpi_wrong", AttemptStatus.SUCCEEDED, "success", amount=5000, currency="XOF")
 
-    registry = ProcessorRegistry(); registry.register(WrongReference())
+    registry = ProcessorRegistry()
+    registry.register(WrongReference())
     result = PaymentReconciliationUseCases(intents, attempts, ProviderEventRepository(session), registry, SqlAlchemyUnitOfWork(session), PaymentOutboxRepository(session), PaymentAccountingService(FinancialLedgerRepository(session))).run(minimum_age_seconds=0)
     assert result.mismatched == 1
     assert intents.get(intent.id).status == PaymentIntentStatus.PROCESSING
