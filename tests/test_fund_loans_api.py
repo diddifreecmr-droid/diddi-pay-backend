@@ -5,7 +5,7 @@ from __future__ import annotations
 import uuid
 from datetime import date
 
-from payfund_app.modules.fund.application.use_cases import LoanUseCases
+from payfund_app.modules.fund.infra.factories import loan_use_cases
 from payfund_app.modules.fund.domain.entities import CampaignStatus, LoanStatus
 from payfund_app.modules.fund.infra.models import Campaign, Loan, LoanStatusHistory
 from payfund_app.modules.fund.infra.scoring import get_scoring
@@ -56,7 +56,7 @@ def _campagne_financee(client, session, auth, owner, investisseur, montant=250_0
 
 
 def _decaisser(session, loan_id, jour=date(2026, 7, 20)):
-    use_cases = LoanUseCases(
+    use_cases = loan_use_cases(
         session, wallet=get_wallet_service(session), scoring=get_scoring()
     )
     loan = use_cases.decaisser(loan_id, aujourd_hui=jour)

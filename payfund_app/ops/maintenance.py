@@ -60,7 +60,7 @@ from payfund_app.modules.payments.infra.repositories import (
     RefundRepository,
 )
 from payfund_app.modules.payments.infra.unit_of_work import SqlAlchemyUnitOfWork
-from payfund_app.modules.payments.presentation.deps import get_processor_registry
+from payfund_app.modules.payments.infra.processor_plugins import get_processor_registry
 from payfund_app.modules.wallet.application.use_cases import WalletUseCases
 from payfund_app.modules.wallet.domain.entities import (
     TransactionStatus,
