@@ -137,6 +137,14 @@ class PaymentWebhookUseCases:
             return WebhookOutcome("failed", event.event_key, str(intent.id))
 
         attempt.provider_status = event.sanitized_payload.get("status")
+        if (
+            event.status == AttemptStatus.FAILED
+            and attempt.status == AttemptStatus.FAILED
+            and (event.failure_code or event.failure_message)
+        ):
+            # Ticket 228: keep the provider's reason (it fed failure_reason as "unknown" before).
+            attempt.failure_code = (event.failure_code or "")[:80] or None
+            attempt.failure_message = (event.failure_message or "")[:255] or None
         self.attempts.save(attempt)
         self.intents.save(intent)
         self.events.mark(row, status="processed", payment_attempt_id=attempt.id)
