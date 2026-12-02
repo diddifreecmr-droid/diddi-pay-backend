@@ -27,6 +27,9 @@ FORBIDDEN_IN_DOMAIN = (
     "payfund_app.core.database",
     "payfund_app.core.security",
 )
+# Standard section 10 (ticket 176): domain and application never read headers, ContextVars
+# or OpenTelemetry. Correlation lives in core/observability and infra adapters.
+TELEMETRY_MODULES = ("opentelemetry", "contextvars", "payfund_app.core.observability")
 SETTINGS_MODULE = "payfund_app.core.config"
 SETTINGS_ALLOWED_LAYERS = {"core", "infra", "presentation", "ops"}
 
@@ -96,6 +99,10 @@ def collect_violations() -> set[str]:
             _imports_layer(imports, "infra") or _imports_layer(imports, "presentation")
         ):
             violations.add(f"application-imports-infra-or-presentation {rel}")
+        if layer in {"domain", "application"} and any(
+            _is_under(name, banned) for name in imports for banned in TELEMETRY_MODULES
+        ):
+            violations.add(f"{layer}-reads-telemetry {rel}")
         if layer == "infra" and _imports_layer(imports, "presentation"):
             violations.add(f"infra-imports-presentation {rel}")
         if _is_settings_reader(imports):

@@ -12,7 +12,10 @@ from typing import Any
 import httpx
 import redis
 
-from payfund_app.core.observability.async_context import capture_context
+from payfund_app.core.observability.async_context import (
+    capture_context,
+    processing_context,
+)
 from payfund_app.core.observability.context import get_request_id
 from payfund_app.modules.payments.application.errors import CallbackDeliveryFailed
 from payfund_app.modules.payments.application.ports import CallbackTarget
@@ -26,6 +29,28 @@ class HttpSignedCallbackSender:
         self.timeout = timeout
 
     def send(
+        self,
+        target: CallbackTarget,
+        *,
+        event_id: uuid.UUID,
+        event_type: str,
+        occurred_at: datetime,
+        payload: Mapping[str, Any],
+        telemetry_context: Mapping[str, Any] | None = None,
+        attempt: int = 1,
+    ) -> None:
+        # Restore the correlation captured with the outbox row (CONSUMER span linked to the
+        # origin, request_id bound), then deliver. Reset when the call ends.
+        with processing_context(telemetry_context, attempt=attempt):
+            self._deliver(
+                target,
+                event_id=event_id,
+                event_type=event_type,
+                occurred_at=occurred_at,
+                payload=payload,
+            )
+
+    def _deliver(
         self,
         target: CallbackTarget,
         *,
@@ -83,6 +108,28 @@ class RedisStreamEventSender:
         self.maxlen = maxlen
 
     def send(
+        self,
+        target: CallbackTarget,
+        *,
+        event_id: uuid.UUID,
+        event_type: str,
+        occurred_at: datetime,
+        payload: Mapping[str, Any],
+        telemetry_context: Mapping[str, Any] | None = None,
+        attempt: int = 1,
+    ) -> None:
+        # Restore the correlation captured with the outbox row (CONSUMER span linked to the
+        # origin, request_id bound), then deliver. Reset when the call ends.
+        with processing_context(telemetry_context, attempt=attempt):
+            self._deliver(
+                target,
+                event_id=event_id,
+                event_type=event_type,
+                occurred_at=occurred_at,
+                payload=payload,
+            )
+
+    def _deliver(
         self,
         target: CallbackTarget,
         *,
