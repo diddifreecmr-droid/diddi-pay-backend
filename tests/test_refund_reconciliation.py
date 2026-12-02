@@ -226,5 +226,7 @@ def test_unfinished_refund_stays_processing(monkeypatch, session):
     result = maintenance.reconcile_pending_refunds(session)
 
     assert (result.scanned, result.pending) == (1, 1)
+    # The provider's own word is reported, so a refund that waits on Paystack is visible.
+    assert result.pending_provider_statuses == {"paystack:pending": 1}
     session.expire_all()
     assert session.get(RefundRecord, refund.id).status == "processing"

@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 
 from payfund_app.modules.payments.application.errors import ProcessorCallUncertain
@@ -28,6 +28,9 @@ class RefundReconciliationSummary:
     failed: int = 0
     pending: int = 0
     unverifiable: int = 0
+    # What the provider answered for refunds that are still not final, by status word
+    # (ticket 023 retest: shows whether a refund waits on the provider or on us).
+    pending_provider_statuses: dict[str, int] = field(default_factory=dict)
 
 
 class RefundReconciliationUseCases:
@@ -54,25 +57,33 @@ class RefundReconciliationUseCases:
         # Copy what we need: process_event commits, which expires the loaded rows.
         work = [(row.processor, row.provider_reference) for row in rows]
         counts = {"succeeded": 0, "failed": 0, "pending": 0, "unverifiable": 0}
+        pending_statuses: dict[str, int] = {}
         for processor_name, provider_reference in work:
-            outcome = self._reconcile_one(processor_name, provider_reference)
+            outcome, provider_status = self._reconcile_one(processor_name, provider_reference)
             counts[outcome] += 1
+            if outcome == "pending":
+                key = f"{processor_name}:{provider_status or 'unknown'}"
+                pending_statuses[key] = pending_statuses.get(key, 0) + 1
         self.uow.commit()
-        return RefundReconciliationSummary(scanned=len(work), **counts)
+        return RefundReconciliationSummary(
+            scanned=len(work), pending_provider_statuses=pending_statuses, **counts
+        )
 
-    def _reconcile_one(self, processor_name: str, provider_reference: str) -> str:
+    def _reconcile_one(
+        self, processor_name: str, provider_reference: str
+    ) -> tuple[str, str | None]:
         try:
             processor = self.processors.get(processor_name)
         except ProcessorRoutingError:
-            return "unverifiable"
+            return "unverifiable", None
         if not processor.capabilities.refund_verification:
-            return "unverifiable"
+            return "unverifiable", None
         try:
             result = processor.verify_refund(provider_reference)
         except ProcessorCallUncertain:
-            return "pending"
+            return "pending", "uncertain"
         if result.status not in {RefundStatus.SUCCEEDED, RefundStatus.FAILED}:
-            return "pending"
+            return "pending", result.provider_status
 
         provider_status = result.provider_status or str(result.status)
         payload = {
@@ -99,5 +110,6 @@ class RefundReconciliationUseCases:
         )
         outcome = self.webhooks.process_event(processor_name, raw, event)
         if outcome.status in {"processed", "duplicate"}:
-            return "succeeded" if result.status == RefundStatus.SUCCEEDED else "failed"
-        return "pending"
+            done = "succeeded" if result.status == RefundStatus.SUCCEEDED else "failed"
+            return done, provider_status
+        return "pending", f"not_applied:{outcome.status}"
