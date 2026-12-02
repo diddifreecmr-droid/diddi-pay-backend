@@ -6,7 +6,6 @@ import json
 import uuid
 
 from payfund_app.core.config import get_settings
-from payfund_app.modules.wallet.application.use_cases import WalletUseCases
 from payfund_app.modules.wallet.infra.gateways import GatewayStatus, PaystackGateway
 from payfund_app.modules.wallet.infra.models import Transaction
 from payfund_app.modules.wallet.infra.repositories import (
