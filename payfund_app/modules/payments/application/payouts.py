@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
+from payfund_app.modules.payments.domain.failure_reasons import failure_reason
 from payfund_app.modules.payments.application.errors import (
     IdempotencyConflict,
     PaymentNotFound,
@@ -226,6 +227,9 @@ class PayoutUseCases:
                 "amount": payout.money.amount,
                 "currency": payout.money.currency,
                 "status": str(payout.status),
+                "failure_reason": failure_reason(
+                    payout.status, payout.failure_code, payout.provider_status
+                ),
                 "metadata": payout.metadata,
             },
         )

@@ -97,6 +97,8 @@ class PawapayCallbacks:
             amount=amount,
             currency=currency,
             sanitized_payload=sanitized_payload,
+            failure_code=failure_code,
+            failure_message=failure_message,
         )
 
     def parse_refund_webhook(

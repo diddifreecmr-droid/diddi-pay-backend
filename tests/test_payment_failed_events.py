@@ -92,6 +92,15 @@ def test_failed_deposit_callback_publishes_payment_failed_once(client, session):
     assert payload["business_reference"] == intent.business_reference
     assert payload["status"] == "failed"
     assert payload["amount"] == 5_000
+    # Ticket 228: stable reason next to the processor-specific code.
+    assert payload["failure_code"] == "PAYER_NOT_FOUND"
+    assert payload["failure_reason"] == "invalid_phone"
+    shown = client.get(
+        f"/payfund/v1/payment-intents/{intent.id}",
+        headers={"X-Client-ID": "diddigo", "X-Service-Key": "test-service-key"},
+    ).json()
+    assert shown["failure_reason"] == "invalid_phone"
+    assert shown["attempts"][0]["failure_reason"] == "invalid_phone"
 
 
 class _FailingVerify(SandboxPaymentProcessor):

@@ -80,6 +80,14 @@ class PaymentAttemptResponse(BaseModel):
     next_action: NextActionResponse | None = None
     failure_code: str | None = None
     failure_message: str | None = None
+    failure_reason: str | None = Field(
+        default=None,
+        description=(
+            "Stable reason when failed: insufficient_funds, cancelled_by_user, operator_refused, "
+            "expired, invalid_phone, network_unavailable, processor_error, unknown. "
+            "Treat any other value as unknown."
+        ),
+    )
     created_at: datetime
     updated_at: datetime
 
@@ -103,6 +111,14 @@ class PaymentIntentResponse(BaseModel):
     provider_status: str | None = None
     failure_code: str | None = None
     failure_message: str | None = None
+    failure_reason: str | None = Field(
+        default=None,
+        description=(
+            "Stable reason when failed: insufficient_funds, cancelled_by_user, operator_refused, "
+            "expired, invalid_phone, network_unavailable, processor_error, unknown. "
+            "Treat any other value as unknown."
+        ),
+    )
     payer_user_id: uuid.UUID | None = None
     payee_user_id: uuid.UUID | None = None
     description: str | None = None
@@ -276,6 +292,14 @@ class PayoutResponse(BaseModel):
     processor: str
     provider_status: str | None = None
     failure_code: str | None = None
+    failure_reason: str | None = Field(
+        default=None,
+        description=(
+            "Stable reason when failed: insufficient_funds, cancelled_by_user, operator_refused, "
+            "expired, invalid_phone, network_unavailable, processor_error, unknown. "
+            "Treat any other value as unknown."
+        ),
+    )
     metadata: dict[str, Any]
     created_at: datetime
     updated_at: datetime

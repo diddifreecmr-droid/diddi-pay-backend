@@ -1,5 +1,6 @@
 """Durable business effects of a payment reaching a final state."""
 
+from payfund_app.modules.payments.domain.failure_reasons import failure_reason
 from payfund_app.modules.payments.domain import PaymentIntentStatus
 
 # Ticket 116: modules hear about a failure as fast as about a success. Only asynchronous
@@ -50,5 +51,10 @@ def record_payment_outcome(intent, attempt, *, previous_status, event_key, outbo
             "status": str(intent.status),
             "failure_code": getattr(attempt, "failure_code", None),
             "failure_message": getattr(attempt, "failure_message", None),
+            "failure_reason": failure_reason(
+                intent.status,
+                getattr(attempt, "failure_code", None),
+                getattr(attempt, "provider_status", None),
+            ),
         },
     )

@@ -7,6 +7,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Header, Query
 
+from payfund_app.modules.payments.domain.failure_reasons import failure_reason
 from payfund_app.core.config import get_settings
 from payfund_app.core.errors import Conflict, NotFound, UnprocessableEntity
 from payfund_app.modules.payments.application.accounting import PayoutAccountingService
@@ -71,6 +72,7 @@ def _response(view: PayoutView) -> PayoutResponse:
         processor=payout.processor,
         provider_status=payout.provider_status,
         failure_code=payout.failure_code,
+        failure_reason=failure_reason(payout.status, payout.failure_code, payout.provider_status),
         metadata=payout.metadata,
         created_at=payout.created_at,
         updated_at=payout.updated_at,

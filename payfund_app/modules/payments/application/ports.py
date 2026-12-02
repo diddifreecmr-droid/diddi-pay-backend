@@ -112,6 +112,9 @@ class ProviderEvent:
     currency: str | None = None
     fee: int | None = None
     sanitized_payload: Mapping[str, Any] = field(default_factory=dict)
+    # Provider's own failure code / text when status is FAILED (ticket 228).
+    failure_code: str | None = None
+    failure_message: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
