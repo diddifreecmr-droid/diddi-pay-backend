@@ -75,8 +75,6 @@ max-complexity = 15
 
 # baseline (standard section 9) - remove the line when fixed
 "payfund_app/core/production_readiness.py" = ["C901"]
-"payfund_app/modules/fund/application/payment_use_cases.py" = ["TID251"]
-"payfund_app/modules/fund/application/use_cases.py" = ["TID251"]
 "payfund_app/modules/wallet/application/exchange.py" = ["TID251"]
 "payfund_app/modules/wallet/application/ledger.py" = ["TID251", "F401"]
 "payfund_app/modules/wallet/application/qr_service.py" = ["TID251"]

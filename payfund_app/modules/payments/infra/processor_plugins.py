@@ -224,3 +224,32 @@ def build_webhook_processor(name: str, kind: WebhookKind, settings: Settings):
             details={"provider": name},
         )
     return plugin.build_webhook(settings, kind)
+
+
+_registry = None
+
+
+def get_processor_registry():
+    """Every configured processor, built once per process and cached (ticket 211: moved here
+    from presentation/deps.py so DiddiFund and the worker do not import presentation).
+
+    SCRUM-511: every configured processor is registered, not only PAYMENT_PROCESSOR_MODE, so
+    reconciliation can resolve an attempt created under another mode or by another process.
+    """
+    global _registry
+    if _registry is None:
+        from payfund_app.core.config import get_settings
+        from payfund_app.modules.payments.application.processor_router import (
+            ProcessorRegistry,
+        )
+
+        registry = ProcessorRegistry()
+        # Built into a local first: a configuration error must not cache a partial registry.
+        build_registry(get_settings(), registry)
+        _registry = registry
+    return _registry
+
+
+def reset_processor_registry() -> None:
+    global _registry
+    _registry = None

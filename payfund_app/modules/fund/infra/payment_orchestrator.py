@@ -18,7 +18,7 @@ from payfund_app.modules.payments.infra.repositories import (
 )
 from payfund_app.modules.payments.infra.unit_of_work import SqlAlchemyUnitOfWork
 from payfund_app.core.config import get_settings
-from payfund_app.modules.payments.presentation.deps import get_processor_registry
+from payfund_app.modules.payments.infra.processor_plugins import get_processor_registry
 
 
 class InProcessPaymentOrchestrator:

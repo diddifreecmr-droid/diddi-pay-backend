@@ -16,9 +16,13 @@ from payfund_app.core.errors import Unauthenticated
 from payfund_app.core.security import ServicePrincipal, decode_service_token
 from payfund_app.modules.payments.application.ports import WebhookKind
 from payfund_app.modules.payments.application.processor_router import ProcessorRegistry
+# get_processor_registry / reset_processor_registry live in infra since ticket 211 (DiddiFund
+# and the worker must not import presentation); re-exported here, same function objects, so
+# FastAPI dependency overrides keyed on them keep working.
 from payfund_app.modules.payments.infra.processor_plugins import (
-    build_registry,
     build_webhook_processor,
+    get_processor_registry,
+    reset_processor_registry as reset_processor_registry,
 )
 
 
@@ -85,38 +89,6 @@ get_payment_intent_verifier = _payment_client_dependency(
 get_payment_refunder = _payment_client_dependency("payment_refund_scope")
 get_payment_payout_reader = _payment_client_dependency("payment_payout_read_scope")
 get_payment_payout_writer = _payment_client_dependency("payment_payout_write_scope")
-
-
-_registry: ProcessorRegistry | None = None
-
-
-def get_processor_registry() -> ProcessorRegistry:
-    """Register every processor that's actually configured, not just the current mode.
-
-    SCRUM-511: this used to register only whichever single processor
-    `PAYMENT_PROCESSOR_MODE` named, and raise on anything else. That breaks reconciliation
-    (`ProcessorRegistry.get(attempt.processor)`) for any attempt created under a different mode
-    than whatever this process currently has — including across the app/worker process split,
-    since each builds its own registry independently. `PAYMENT_PROCESSOR_MODE` still controls
-    which processor new operations use by default (see `PaymentUseCases.default_processor` /
-    and `PayoutUseCases.default_processor`); a request-level `processor` may explicitly override
-    that default. It no longer gates what gets registered.
-
-    Which processors exist, what they need and how they are built lives in
-    `infra/processor_plugins.py` (ticket 110); this function only caches the result.
-    """
-    global _registry
-    if _registry is None:
-        registry = ProcessorRegistry()
-        # Built into a local first: a configuration error must not cache a partial registry.
-        build_registry(get_settings(), registry)
-        _registry = registry
-    return _registry
-
-
-def reset_processor_registry() -> None:
-    global _registry
-    _registry = None
 
 
 SessionDep = Annotated[Session, Depends(get_session)]

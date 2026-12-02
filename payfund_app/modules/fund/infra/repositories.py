@@ -7,7 +7,10 @@ from decimal import Decimal
 
 from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
+
+from payfund_app.modules.fund.application.errors import FundPersistenceConflict
 
 from payfund_app.modules.fund.domain.entities import InstallmentStatus, LoanStatus
 from payfund_app.modules.fund.domain.loan import Installment
@@ -156,7 +159,12 @@ class FundPaymentOrderRepository:
     def create(self, **values) -> FundPaymentOrder:
         order = FundPaymentOrder(**values)
         self.session.add(order)
-        self.session.flush()
+        try:
+            self.session.flush()
+        except IntegrityError as exc:
+            # Reused idempotency key: application code sees FundPersistenceConflict (ticket 211).
+            self.session.rollback()
+            raise FundPersistenceConflict() from exc
         return order
 
 
