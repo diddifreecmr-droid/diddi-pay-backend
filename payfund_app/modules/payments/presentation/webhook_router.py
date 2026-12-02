@@ -57,7 +57,7 @@ from payfund_app.modules.payments.presentation.schemas import (
     PayoutWebhookResponse,
     RefundWebhookResponse,
 )
-from payfund_app.shared_kernel.logging import emit
+from payfund_app.shared_kernel.infra.logging import emit
 
 # URL segment -> callback kind. "deposits" is PawaPay's word for a collection callback.
 KIND_SEGMENTS: dict[str, WebhookKind] = {

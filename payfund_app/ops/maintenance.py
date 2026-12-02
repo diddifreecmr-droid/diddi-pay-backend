@@ -72,7 +72,7 @@ from payfund_app.modules.wallet.infra.repositories import (
     UserPhoneRepository,
 )
 from payfund_app.shared_kernel.events.types import Event
-from payfund_app.shared_kernel.logging import emit
+from payfund_app.shared_kernel.infra.logging import emit
 
 
 @dataclass(frozen=True)

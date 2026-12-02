@@ -11,9 +11,9 @@ from fastapi.testclient import TestClient
 from payfund_app.core.config import get_settings
 from payfund_app.core.observability.context import bind_request_id, reset_request_id
 from payfund_app.core.observability.redaction import REDACTED, redact
-from payfund_app.shared_kernel import logging as logging_module
+from payfund_app.shared_kernel.infra import logging as logging_module
 from payfund_app.main import app
-from payfund_app.shared_kernel.logging import (
+from payfund_app.shared_kernel.infra.logging import (
     build_log_payload,
     configure_logging,
     emit,

@@ -15,7 +15,7 @@ from payfund_app.core.config import get_settings
 from payfund_app.core.observability.context import bind_request_id, reset_request_id
 from payfund_app.core.observability.file_logging import BoundedFileHandler
 from payfund_app.core.observability.metrics import TELEMETRY_DROPPED
-from payfund_app.shared_kernel.logging import JsonFormatter, configure_logging, logger
+from payfund_app.shared_kernel.infra.logging import JsonFormatter, configure_logging, logger
 
 
 def send(handler, message="synthetic.event"):

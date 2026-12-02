@@ -28,8 +28,8 @@ from payfund_app.ops.maintenance import (
     run_housekeeping,
 )
 from payfund_app.ops.worker_health import record_worker_heartbeat
-from payfund_app.shared_kernel.events.bus import get_bus
-from payfund_app.shared_kernel.logging import configure_logging, emit
+from payfund_app.shared_kernel.infra.events.bus import get_bus
+from payfund_app.shared_kernel.infra.logging import configure_logging, emit
 
 
 def _parse_uuid(value: str) -> uuid.UUID:

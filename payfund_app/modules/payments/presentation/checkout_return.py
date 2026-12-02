@@ -16,7 +16,7 @@ from urllib.parse import urlsplit
 
 from payfund_app.core.config import Settings
 from payfund_app.core.errors import UnprocessableEntity
-from payfund_app.shared_kernel.logging import emit
+from payfund_app.shared_kernel.infra.logging import emit
 
 
 def _reject(client_id: str, host: str | None, reason: str) -> None:

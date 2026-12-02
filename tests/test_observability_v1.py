@@ -41,7 +41,7 @@ from payfund_app.core.observability.tracing import (
     otlp_endpoint,
 )
 from payfund_app.core.observability.worker import worker_cycle
-from payfund_app.shared_kernel.logging import (
+from payfund_app.shared_kernel.infra.logging import (
     JsonFormatter,
     build_log_payload,
     emit,

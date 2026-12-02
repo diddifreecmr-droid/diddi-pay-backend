@@ -66,6 +66,7 @@ max-complexity = 15
 "payfund_app/core/**" = ["TID251"]
 "payfund_app/ops/**" = ["TID251"]
 "payfund_app/main.py" = ["TID251"]
+"payfund_app/shared_kernel/infra/**" = ["TID251"]  # rules 14/15 (ticket 210)
 # Always allowed folders (human decision, ticket 155).
 "tests/**" = ["TID251"]
 "tests_live/**" = ["TID251"]
@@ -83,8 +84,6 @@ max-complexity = 15
 "payfund_app/modules/wallet/infra/wallet_service.py" = ["F401"]
 "payfund_app/modules/wallet/presentation/routers.py" = ["F401"]
 "payfund_app/ops/__main__.py" = ["C901", "T201"]
-"payfund_app/shared_kernel/events/bus.py" = ["TID251"]
-"payfund_app/shared_kernel/logging.py" = ["C901"]
 "tests/test_money_rounding.py" = ["F401"]
 "tests/test_payment_reconciliation.py" = ["E702"]
 "tests/test_paystack_flow.py" = ["F401"]

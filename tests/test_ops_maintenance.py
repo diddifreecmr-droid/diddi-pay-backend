@@ -5,7 +5,7 @@ import uuid
 from payfund_app.core.security import CurrentUser
 from payfund_app.modules.wallet.infra.gateways import GatewayOperation, GatewayStatus
 from payfund_app.modules.wallet.infra.models import Transaction
-from payfund_app.shared_kernel.events.bus import InMemoryEventBus
+from payfund_app.shared_kernel.infra.events.bus import InMemoryEventBus
 from payfund_app.ops.maintenance import (
     backfill_wallet,
     run_housekeeping,

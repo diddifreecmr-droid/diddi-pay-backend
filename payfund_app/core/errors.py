@@ -16,7 +16,7 @@ from payfund_app.core.observability.context import get_request_id
 def _emit_error_log(level: str, message: str, **fields: Any) -> None:
     # Import lazily: the logging stack imports the error classes for metrics/auth
     # instrumentation, so importing it at module load time would create a cycle.
-    from payfund_app.shared_kernel.logging import emit
+    from payfund_app.shared_kernel.infra.logging import emit
 
     emit(level, message, **fields)
 
