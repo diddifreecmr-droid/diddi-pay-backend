@@ -31,6 +31,7 @@ dev = [
     # dépendance transitive de pydantic-settings, désormais nécessaire aux tests eux-mêmes.
     "python-dotenv>=1.0",
     "PyYAML>=6.0",
+    "ruff>=0.17,<0.18",
 ]
 docs = [
     "mkdocs-material>=9.6,<10",
@@ -39,6 +40,61 @@ docs = [
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+# Pinned base set (standard section 9) so the check does not change with the ruff version.
+select = ["E4", "E7", "E9", "F"]
+extend-select = ["TID251", "C901", "E722", "T20", "ERA001", "F401"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 15
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"sqlalchemy".msg = "Standard section 9: only infra/, presentation/, core/, ops/ and main.py may import sqlalchemy."
+"redis".msg = "Standard section 9: only infra/, presentation/, core/, ops/ and main.py may import redis."
+"httpx".msg = "Standard section 9: only infra/, presentation/, core/, ops/ and main.py may import httpx."
+"requests".msg = "Standard section 9: only infra/, presentation/, core/, ops/ and main.py may import requests."
+"fastapi".msg = "Standard section 9: only infra/, presentation/, core/, ops/ and main.py may import fastapi."
+
+[tool.ruff.lint.per-file-ignores]
+# Where these imports belong (standard section 9).
+"payfund_app/modules/*/infra/**" = ["TID251"]
+"payfund_app/modules/*/presentation/**" = ["TID251"]
+"payfund_app/core/**" = ["TID251"]
+"payfund_app/ops/**" = ["TID251"]
+"payfund_app/main.py" = ["TID251"]
+# Always allowed folders (human decision, ticket 155).
+"tests/**" = ["TID251"]
+"tests_live/**" = ["TID251"]
+"alembic/**" = ["TID251"]
+"scripts/**" = ["TID251", "T20"]
+
+# baseline (standard section 9) - remove the line when fixed
+"payfund_app/core/production_readiness.py" = ["C901"]
+"payfund_app/modules/fund/application/payment_use_cases.py" = ["TID251"]
+"payfund_app/modules/fund/application/use_cases.py" = ["TID251"]
+"payfund_app/modules/payments/application/payout_webhooks.py" = ["TID251"]
+"payfund_app/modules/payments/application/refund_webhooks.py" = ["TID251", "C901"]
+"payfund_app/modules/payments/infra/pawapay_processor.py" = ["C901"]
+"payfund_app/modules/wallet/application/exchange.py" = ["TID251"]
+"payfund_app/modules/wallet/application/ledger.py" = ["TID251", "F401"]
+"payfund_app/modules/wallet/application/qr_service.py" = ["TID251"]
+"payfund_app/modules/wallet/application/use_cases.py" = ["TID251", "F401"]
+"payfund_app/modules/wallet/infra/wallet_service.py" = ["F401"]
+"payfund_app/modules/wallet/presentation/routers.py" = ["F401"]
+"payfund_app/ops/__main__.py" = ["C901", "T201"]
+"payfund_app/shared_kernel/events/bus.py" = ["TID251"]
+"payfund_app/shared_kernel/logging.py" = ["C901"]
+"tests/test_money_rounding.py" = ["F401"]
+"tests/test_payment_reconciliation.py" = ["E702"]
+"tests/test_paystack_flow.py" = ["F401"]
+"tests/test_tracing.py" = ["F401"]
+"tests/test_wallet_ops.py" = ["F841"]
+"tests/test_wallet_qr_api.py" = ["F841"]
+"tests_live/identity_client.py" = ["T201"]
 
 [tool.setuptools.packages.find]
 include = ["payfund_app*"]
