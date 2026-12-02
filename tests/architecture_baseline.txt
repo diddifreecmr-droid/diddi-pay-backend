@@ -5,7 +5,6 @@ application-imports-infra-or-presentation payfund_app/modules/wallet/application
 application-imports-infra-or-presentation payfund_app/modules/wallet/application/ledger.py
 application-imports-infra-or-presentation payfund_app/modules/wallet/application/qr_service.py
 application-imports-infra-or-presentation payfund_app/modules/wallet/application/use_cases.py
-file-over-800-lines payfund_app/modules/payments/infra/pawapay_processor.py
 file-over-800-lines payfund_app/modules/wallet/application/use_cases.py
 file-over-800-lines payfund_app/modules/wallet/presentation/routers.py
 infra-imports-presentation payfund_app/modules/fund/infra/payment_orchestrator.py
