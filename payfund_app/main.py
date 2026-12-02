@@ -75,8 +75,7 @@ async def lifespan(_: FastAPI):
     configuration_errors = production_configuration_errors(get_settings())
     if configuration_errors:
         raise RuntimeError(
-            "DiddiPay production configuration is unsafe: "
-            + "; ".join(configuration_errors)
+            "DiddiPay production configuration is unsafe: " + "; ".join(configuration_errors)
         )
     bus = get_bus()
     wallet_subscribers.register(bus)
@@ -143,6 +142,4 @@ def health() -> dict[str, str]:
 async def ready():
     """Readiness du runtime: la base est joignable et l'outbox existe."""
     status = await readiness()
-    return JSONResponse(
-        {"status": status}, status_code=503 if status == "unavailable" else 200
-    )
+    return JSONResponse({"status": status}, status_code=503 if status == "unavailable" else 200)

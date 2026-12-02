@@ -63,9 +63,7 @@ class RateLimitedOTLPExporter(OTLPSpanExporter):
                 result.ParseFromString(response.content)
                 rejected = result.partial_success.rejected_spans
                 if rejected > 0:
-                    TELEMETRY_DROPPED.labels("traces", "collector_rejected").inc(
-                        rejected
-                    )
+                    TELEMETRY_DROPPED.labels("traces", "collector_rejected").inc(rejected)
             except Exception:  # noqa: BLE001 - malformed telemetry response cannot affect business
                 TELEMETRY_DROPPED.labels("traces", "invalid_response").inc()
         return response
@@ -148,31 +146,19 @@ def otlp_endpoint(settings):
     specific = settings.tracing_otlp_traces_endpoint or os.getenv(
         "OTEL_EXPORTER_OTLP_TRACES_ENDPOINT", ""
     )
-    generic = settings.tracing_otlp_endpoint or os.getenv(
-        "OTEL_EXPORTER_OTLP_ENDPOINT", ""
-    )
+    generic = settings.tracing_otlp_endpoint or os.getenv("OTEL_EXPORTER_OTLP_ENDPOINT", "")
     if not specific and not generic:
         return ""
     endpoint = specific or (generic.rstrip("/") + "/v1/traces" if generic else "")
     parsed = urlparse(endpoint)
-    if (
-        not parsed.hostname
-        or parsed.username
-        or parsed.password
-        or parsed.query
-        or parsed.fragment
-    ):
-        raise ValueError(
-            "OTLP endpoint must be configured without credentials or query"
-        )
+    if not parsed.hostname or parsed.username or parsed.password or parsed.query or parsed.fragment:
+        raise ValueError("OTLP endpoint must be configured without credentials or query")
     if parsed.scheme != "https" and not (
         parsed.scheme == "http"
         and settings.tracing_allow_insecure_local
         and settings.observability_environment != "production"
     ):
-        raise ValueError(
-            "OTLP requires HTTPS or an explicitly isolated local transport"
-        )
+        raise ValueError("OTLP requires HTTPS or an explicitly isolated local transport")
     if not specific and generic.rstrip("/").endswith("/v1/traces"):
         raise ValueError("Use TRACING_OTLP_TRACES_ENDPOINT for a signal-specific URL")
     return endpoint
@@ -266,9 +252,7 @@ def configure_tracing(
     # The request id travels on outgoing calls even when tracing is off (ticket 176).
     install_request_id_propagation()
     settings = get_settings()
-    if not settings.tracing_enabled or (
-        exporter is None and not otlp_endpoint(settings)
-    ):
+    if not settings.tracing_enabled or (exporter is None and not otlp_endpoint(settings)):
         return None
 
     provider = TracerProvider(

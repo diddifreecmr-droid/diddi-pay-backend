@@ -47,9 +47,7 @@ class TableExchangeRates:
     ) -> ExchangeRate:
         """Enregistre une cotation. Les anciennes sont conservées : un taux n'est jamais écrasé,
         pour qu'on puisse toujours expliquer une conversion passée."""
-        cotation = ExchangeRate(
-            base_currency=base, quote_currency=quote, rate=rate, source=source
-        )
+        cotation = ExchangeRate(base_currency=base, quote_currency=quote, rate=rate, source=source)
         self.session.add(cotation)
         self.session.flush()
         return cotation

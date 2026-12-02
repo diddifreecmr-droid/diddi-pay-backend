@@ -20,7 +20,9 @@ def settings(**overrides):
     return SimpleNamespace(**values)
 
 
-_ALLOWLIST = {"diddifood": ["https://diddifood-backend-staging.diddifree.com/food/v1/payments/return"]}
+_ALLOWLIST = {
+    "diddifood": ["https://diddifood-backend-staging.diddifree.com/food/v1/payments/return"]
+}
 
 
 def test_legacy_callback_within_client_allowlist_is_accepted():

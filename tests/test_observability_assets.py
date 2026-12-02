@@ -75,9 +75,7 @@ def test_prometheus_uses_external_token_and_loads_alerts() -> None:
 
 
 def test_slo_rules_match_metric_names_and_link_to_runbook() -> None:
-    rules = yaml.safe_load(
-        (ROOT / "deploy/observability/prometheus/slo-rules.yml").read_text()
-    )
+    rules = yaml.safe_load((ROOT / "deploy/observability/prometheus/slo-rules.yml").read_text())
     recordings = rules["groups"][0]["rules"]
     alerts = rules["groups"][1]["rules"]
     expressions = " ".join(str(rule["expr"]) for rule in recordings)
@@ -87,9 +85,9 @@ def test_slo_rules_match_metric_names_and_link_to_runbook() -> None:
     for rule in recordings[:4]:
         expression = str(rule["expr"])
         assert 'status_code!~"4.."' in expression
-        assert '/payfund/v1/(health|ready|docs|openapi[.]json)|/internal/metrics' in expression
-    assert "diddipay_webhook_events_total{outcome=\"failed\"}" in expressions
-    assert "diddipay_outbox_deliveries_total{outcome=~\"retried|unavailable\"}" in expressions
+        assert "/payfund/v1/(health|ready|docs|openapi[.]json)|/internal/metrics" in expression
+    assert 'diddipay_webhook_events_total{outcome="failed"}' in expressions
+    assert 'diddipay_outbox_deliveries_total{outcome=~"retried|unavailable"}' in expressions
     assert "diddipay_provider_webhooks_total" not in expressions
     assert "diddipay_module_callbacks_total" not in expressions
     assert {rule["alert"] for rule in alerts} == {
@@ -115,11 +113,11 @@ def test_monitoring_images_are_pinned_and_ports_are_local_only() -> None:
     assert "grafana/tempo:3.0.3" in compose
     assert "grafana/loki:3.7.7" in compose
     assert "grafana/alloy:v1.19.2" in compose
-    assert '127.0.0.1:${PROMETHEUS_PORT:-49090}:9090' in compose
-    assert '127.0.0.1:${GRAFANA_PORT:-43000}:3000' in compose
-    assert '127.0.0.1:${ALERTMANAGER_PORT:-49093}:9093' in compose
-    assert '127.0.0.1:${TEMPO_PORT:-43200}:3200' in compose
-    assert '127.0.0.1:${LOKI_PORT:-43100}:3100' in compose
+    assert "127.0.0.1:${PROMETHEUS_PORT:-49090}:9090" in compose
+    assert "127.0.0.1:${GRAFANA_PORT:-43000}:3000" in compose
+    assert "127.0.0.1:${ALERTMANAGER_PORT:-49093}:9093" in compose
+    assert "127.0.0.1:${TEMPO_PORT:-43200}:3200" in compose
+    assert "127.0.0.1:${LOKI_PORT:-43100}:3100" in compose
     assert "GRAFANA_ADMIN_PASSWORD must be set" in compose
     assert "/etc/prometheus/slo-rules.yml:ro" in compose
 
@@ -144,9 +142,7 @@ def test_log_collection_has_no_docker_socket_and_persists_positions() -> None:
 
 
 def test_alertmanager_routes_severity_and_reads_webhook_from_secret() -> None:
-    config = (
-        ROOT / "deploy/observability/alertmanager/alertmanager.yml"
-    ).read_text()
+    config = (ROOT / "deploy/observability/alertmanager/alertmanager.yml").read_text()
 
     assert "url_file: /run/secrets/alert_webhook_url" in config
     assert "receiver: ops-critical" in config

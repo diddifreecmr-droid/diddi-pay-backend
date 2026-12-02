@@ -101,7 +101,9 @@ def test_get_loan_not_found(api: httpx.Client, headers_a: dict) -> None:
     assert_error(resp, 404, "LOAN_NOT_FOUND")
 
 
-def test_get_loan_hides_other_users_loan(api: httpx.Client, headers_b: dict, loan_owned_by_a: dict) -> None:
+def test_get_loan_hides_other_users_loan(
+    api: httpx.Client, headers_b: dict, loan_owned_by_a: dict
+) -> None:
     # Isolation, pas juste "introuvable pour un ID au hasard" : B connaît un ID réel, appartenant à
     # A, et doit recevoir la même réponse que pour un ID inexistant — jamais un 403 qui confirmerait
     # l'existence du prêt d'un tiers.
@@ -109,13 +111,17 @@ def test_get_loan_hides_other_users_loan(api: httpx.Client, headers_b: dict, loa
     assert_error(resp, 404, "LOAN_NOT_FOUND")
 
 
-def test_get_schedule_empty_before_disbursement(api: httpx.Client, headers_a: dict, loan_owned_by_a: dict) -> None:
+def test_get_schedule_empty_before_disbursement(
+    api: httpx.Client, headers_a: dict, loan_owned_by_a: dict
+) -> None:
     resp = api.get(f"/fund/loans/{loan_owned_by_a['loan_id']}/schedule", headers=headers_a)
     assert resp.status_code == 200, resp.text
     assert resp.json()["data"] == []
 
 
-def test_repay_rejects_non_positive_amount(api: httpx.Client, headers_a: dict, loan_owned_by_a: dict) -> None:
+def test_repay_rejects_non_positive_amount(
+    api: httpx.Client, headers_a: dict, loan_owned_by_a: dict
+) -> None:
     resp = api.post(
         f"/fund/loans/{loan_owned_by_a['loan_id']}/repay",
         headers={**headers_a, **idem_headers()},
@@ -124,7 +130,9 @@ def test_repay_rejects_non_positive_amount(api: httpx.Client, headers_a: dict, l
     assert resp.status_code == 422, resp.text
 
 
-def test_repay_undisbursed_loan_is_rejected(api: httpx.Client, headers_a: dict, loan_owned_by_a: dict) -> None:
+def test_repay_undisbursed_loan_is_rejected(
+    api: httpx.Client, headers_a: dict, loan_owned_by_a: dict
+) -> None:
     resp = api.post(
         f"/fund/loans/{loan_owned_by_a['loan_id']}/repay",
         headers={**headers_a, **idem_headers()},

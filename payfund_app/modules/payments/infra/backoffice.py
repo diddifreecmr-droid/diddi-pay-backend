@@ -24,9 +24,7 @@ class SqlBackofficePaymentRepository:
         filters = []
         if status:
             filters.append(PaymentIntentRecord.status == status)
-        total = self.session.scalar(
-            select(func.count(PaymentIntentRecord.id)).where(*filters)
-        ) or 0
+        total = self.session.scalar(select(func.count(PaymentIntentRecord.id)).where(*filters)) or 0
         rows = self.session.scalars(
             select(PaymentIntentRecord)
             .where(*filters)

@@ -63,9 +63,7 @@ def upgrade() -> None:
             name="ck_payout_status",
         ),
         sa.PrimaryKeyConstraint("id"),
-        sa.UniqueConstraint(
-            "client_id", "idempotency_key", name="uq_payout_client_idempotency"
-        ),
+        sa.UniqueConstraint("client_id", "idempotency_key", name="uq_payout_client_idempotency"),
         schema="payments",
     )
     op.create_index(
@@ -91,9 +89,7 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    op.drop_index(
-        "uq_payout_provider_reference", table_name="payouts", schema="payments"
-    )
+    op.drop_index("uq_payout_provider_reference", table_name="payouts", schema="payments")
     op.drop_index("idx_payout_status_updated", table_name="payouts", schema="payments")
     op.drop_index("idx_payout_business", table_name="payouts", schema="payments")
     op.drop_table("payouts", schema="payments")

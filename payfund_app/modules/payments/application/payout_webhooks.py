@@ -78,9 +78,7 @@ class PayoutWebhookUseCases:
                 if row is None:
                     raise
                 if row.status in {"processed", "ignored"}:
-                    return PayoutWebhookOutcome(
-                        "duplicate", event.event_key, _row_payout_id(row)
-                    )
+                    return PayoutWebhookOutcome("duplicate", event.event_key, _row_payout_id(row))
 
         if not event.provider_reference:
             self.events.mark(row, status="ignored", error_message="missing provider reference")

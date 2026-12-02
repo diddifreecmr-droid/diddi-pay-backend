@@ -139,9 +139,7 @@ class PaymentUseCases:
             # The intent and pending attempt survive a process crash before the network call.
             self.uow.commit()
         except PersistenceConflict:
-            existing = self.intents.get_by_idempotency(
-                command.client_id, command.idempotency_key
-            )
+            existing = self.intents.get_by_idempotency(command.client_id, command.idempotency_key)
             if existing is None:
                 raise
             return self._idempotent_view(existing, fingerprint)

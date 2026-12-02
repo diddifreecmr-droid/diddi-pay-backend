@@ -48,7 +48,9 @@ def test_providers_round_instead_of_truncating_or_refusing():
     assert PaystackPaymentProcessor._from_paystack_fee(150, "XOF") == 2
     assert PawapayPaymentProcessor._parse_amount("100.50") == 101
     assert PawapayPaymentProcessor._parse_amount("100.00") == 100
-    assert CinetpayPaymentProcessor._parse_amount_currency({"amount": "5000.7", "currency": "xof"}) == (5001, "XOF")
+    assert CinetpayPaymentProcessor._parse_amount_currency(
+        {"amount": "5000.7", "currency": "xof"}
+    ) == (5001, "XOF")
 
 
 HEADERS = {"X-Client-ID": "diddigo", "X-Service-Key": "test-service-key"}

@@ -50,9 +50,7 @@ HEARTBEAT = Gauge(
     "diddi_worker_heartbeat_timestamp_seconds", "Last successful loop", ("worker_type",)
 )
 QUEUE_PENDING = Gauge("diddi_queue_pending", "Pending and leased messages", ("queue",))
-QUEUE_AGE = Gauge(
-    "diddi_queue_oldest_age_seconds", "Age of oldest undelivered message", ("queue",)
-)
+QUEUE_AGE = Gauge("diddi_queue_oldest_age_seconds", "Age of oldest undelivered message", ("queue",))
 QUEUE_DEAD = Gauge("diddi_queue_dead_letter", "Dead letters", ("queue",))
 BUILD = Info("diddi_build", "Process identity and immutable build version")
 
@@ -60,9 +58,7 @@ BUILD = Info("diddi_build", "Process identity and immutable build version")
 def initialize_identity() -> None:
     from payfund_app.core.observability.identity import resource_attributes
 
-    BUILD.info(
-        {key.replace(".", "_"): value for key, value in resource_attributes().items()}
-    )
+    BUILD.info({key.replace(".", "_"): value for key, value in resource_attributes().items()})
 
 
 def normalize_method(method: str) -> str:
@@ -88,9 +84,7 @@ def observe_http_request(
     *, method: str, route: str, status_code: int, duration_seconds: float
 ) -> None:
     HTTP_REQUESTS_TOTAL.labels(normalize_method(method), route, str(status_code)).inc()
-    HTTP_REQUEST_DURATION_SECONDS.labels(normalize_method(method), route).observe(
-        duration_seconds
-    )
+    HTTP_REQUEST_DURATION_SECONDS.labels(normalize_method(method), route).observe(duration_seconds)
 
 
 def observe_application_error(*, method: str, route: str, exception_type: str) -> None:
@@ -109,9 +103,7 @@ def permitted_peer(host: str) -> bool:
     try:
         address = ip_address(host)
         return any(
-            address in ip_network(item.strip())
-            for item in configured.split(",")
-            if item.strip()
+            address in ip_network(item.strip()) for item in configured.split(",") if item.strip()
         )
     except ValueError:
         return False

@@ -95,9 +95,7 @@ def test_create_payment_intent_exposes_provider_failure_details(client):
     assert body["attempts"][0]["provider_status"] == "invalid_params"
     assert body["attempts"][0]["processor"] == "test-failing-provider"
     assert body["attempts"][0]["failure_code"] == "PROVIDER_REQUEST_REJECTED"
-    assert body["attempts"][0]["failure_message"] == (
-        "provider rejected the checkout parameters"
-    )
+    assert body["attempts"][0]["failure_message"] == ("provider rejected the checkout parameters")
 
 
 def test_create_payment_intent_is_idempotent(client):

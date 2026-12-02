@@ -58,7 +58,9 @@ def test_concurrent_same_key_creates_one_payout(engine):
 
     with Session(engine) as session:
         count = session.scalar(
-            select(func.count()).select_from(PayoutRecord).where(
+            select(func.count())
+            .select_from(PayoutRecord)
+            .where(
                 PayoutRecord.client_id == "diddifood",
                 PayoutRecord.idempotency_key == command.idempotency_key,
             )

@@ -80,9 +80,7 @@ class PaymentIntentRecord(Base):
 class PaymentAttemptRecord(Base):
     __tablename__ = "payment_attempts"
     __table_args__ = (
-        UniqueConstraint(
-            "payment_intent_id", "attempt_number", name="uq_payment_attempt_number"
-        ),
+        UniqueConstraint("payment_intent_id", "attempt_number", name="uq_payment_attempt_number"),
         CheckConstraint("amount > 0", name="ck_payment_attempts_amount_positive"),
         CheckConstraint("attempt_number > 0", name="ck_payment_attempt_number_positive"),
         CheckConstraint(
@@ -267,9 +265,7 @@ class BackofficeCommandRecord(Base):
     __tablename__ = "backoffice_commands"
     __table_args__ = (
         UniqueConstraint("client_id", "command_id", name="uq_backoffice_command_id"),
-        UniqueConstraint(
-            "client_id", "idempotency_key", name="uq_backoffice_command_idempotency"
-        ),
+        UniqueConstraint("client_id", "idempotency_key", name="uq_backoffice_command_idempotency"),
         CheckConstraint(
             "status IN ('processing','completed','failed')",
             name="ck_backoffice_command_status",
@@ -289,9 +285,7 @@ class BackofficeCommandRecord(Base):
     reason: Mapped[str] = mapped_column(String(500), nullable=False)
     request_fingerprint: Mapped[str] = mapped_column(String(64), nullable=False)
     status: Mapped[str] = mapped_column(String(20), nullable=False)
-    result: Mapped[dict] = mapped_column(
-        JSONB, nullable=False, server_default=text("'{}'::jsonb")
-    )
+    result: Mapped[dict] = mapped_column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
@@ -326,13 +320,11 @@ class SupportRefundActionRecord(Base):
     payment_intent_id: Mapped[uuid.UUID] = mapped_column(PgUUID(as_uuid=True), nullable=False)
     refund_id: Mapped[uuid.UUID | None] = mapped_column(PgUUID(as_uuid=True))
     amount: Mapped[int] = mapped_column(BigInteger, nullable=False)
-    currency: Mapped[ str ] = mapped_column(CHAR(3), nullable=False)
+    currency: Mapped[str] = mapped_column(CHAR(3), nullable=False)
     reason_code: Mapped[str] = mapped_column(String(80), nullable=False)
     reason: Mapped[str] = mapped_column(String(500), nullable=False)
     status: Mapped[str] = mapped_column(String(20), nullable=False)
-    result: Mapped[dict] = mapped_column(
-        JSONB, nullable=False, server_default=text("'{}'::jsonb")
-    )
+    result: Mapped[dict] = mapped_column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )

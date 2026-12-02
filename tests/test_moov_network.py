@@ -52,7 +52,9 @@ def test_moov_intent_is_created_on_pawapay_with_moov_operator(monkeypatch, clien
     )
     key = f"moov-{uuid.uuid4()}"
 
-    response = client.post(BASE, headers={**HEADERS, "Idempotency-Key": key}, json=_payload("moov", key))
+    response = client.post(
+        BASE, headers={**HEADERS, "Idempotency-Key": key}, json=_payload("moov", key)
+    )
 
     assert response.status_code == 201, response.text
     body = response.json()
@@ -65,6 +67,8 @@ def test_moov_intent_is_created_on_pawapay_with_moov_operator(monkeypatch, clien
 def test_unknown_network_is_still_a_validation_error(client):
     key = f"bad-network-{uuid.uuid4()}"
 
-    response = client.post(BASE, headers={**HEADERS, "Idempotency-Key": key}, json=_payload("bitcoin", key))
+    response = client.post(
+        BASE, headers={**HEADERS, "Idempotency-Key": key}, json=_payload("bitcoin", key)
+    )
 
     assert response.status_code == 422

@@ -148,9 +148,21 @@ def test_verification_request_requires_the_matching_amount_field_for_each_mode()
 @pytest.mark.parametrize(
     ("status", "amount", "currency", "business_reference", "reason"),
     [
-        (PaymentIntentStatus.PROCESSING, 12000, "XOF", "diddish:order:order-123", "status_not_succeeded"),
+        (
+            PaymentIntentStatus.PROCESSING,
+            12000,
+            "XOF",
+            "diddish:order:order-123",
+            "status_not_succeeded",
+        ),
         (PaymentIntentStatus.SUCCEEDED, 10000, "XOF", "diddish:order:order-123", "amount_mismatch"),
-        (PaymentIntentStatus.SUCCEEDED, 12000, "XOF", "diddish:order:other", "business_reference_mismatch"),
+        (
+            PaymentIntentStatus.SUCCEEDED,
+            12000,
+            "XOF",
+            "diddish:order:other",
+            "business_reference_mismatch",
+        ),
     ],
 )
 def test_verification_rejects_business_mismatches(

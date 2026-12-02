@@ -22,10 +22,7 @@ from payfund_app.modules.payments.presentation import backoffice_router
 
 
 BACKOFFICE_MANIFEST = (
-    Path(__file__).parents[1]
-    / "docs"
-    / "manifests"
-    / "diddipay-backoffice-v1.json"
+    Path(__file__).parents[1] / "docs" / "manifests" / "diddipay-backoffice-v1.json"
 )
 
 
@@ -53,9 +50,7 @@ def test_backoffice_queries_preserve_bounded_page_contract():
         def get(self, payment_intent_id):
             return None
 
-    page = BackofficePaymentQueries(Repository()).list(
-        page=2, page_size=20, status="processing"
-    )
+    page = BackofficePaymentQueries(Repository()).list(page=2, page_size=20, status="processing")
     assert page.page == 2
     assert page.page_size == 20
     assert page.total == 21
@@ -184,9 +179,7 @@ def test_backoffice_command_replay_does_not_repeat_side_effect():
             return stored[0] if stored else None
 
         def create(self, **values):
-            command = BackofficeCommand(
-                id=uuid.uuid4(), status="processing", result={}, **values
-            )
+            command = BackofficeCommand(id=uuid.uuid4(), status="processing", result={}, **values)
             stored.append(command)
             return command
 

@@ -14,9 +14,7 @@ from payfund_app.modules.fund.domain.loan import (
 
 def test_exemple_du_contrat_est_reproduit_exactement():
     """200 000 sur 6 mois à 6,5 % → 35 500/mois, 213 000 au total (Contrat §2)."""
-    terms = calculer_conditions(
-        principal=200_000, duration_months=6, taux=Decimal("6.5")
-    )
+    terms = calculer_conditions(principal=200_000, duration_months=6, taux=Decimal("6.5"))
 
     assert terms.total_repayable == 213_000
     assert terms.monthly_installment == 35_500
@@ -31,8 +29,13 @@ def test_taux_nul_rembourse_le_capital():
 
 @pytest.mark.parametrize(
     "principal,duree,taux",
-    [(0, 6, Decimal("6.5")), (-1, 6, Decimal("6.5")), (1000, 0, Decimal("6.5")),
-     (1000, 61, Decimal("6.5")), (1000, 6, Decimal("-1"))],
+    [
+        (0, 6, Decimal("6.5")),
+        (-1, 6, Decimal("6.5")),
+        (1000, 0, Decimal("6.5")),
+        (1000, 61, Decimal("6.5")),
+        (1000, 6, Decimal("-1")),
+    ],
 )
 def test_conditions_invalides(principal, duree, taux):
     with pytest.raises(InvalidLoanTerms):

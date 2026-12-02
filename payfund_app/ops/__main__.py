@@ -61,14 +61,10 @@ def _build_parser() -> argparse.ArgumentParser:
     backfill = sub.add_parser("backfill-wallet", help="Create a missing wallet")
     backfill.add_argument("user_id", type=_parse_uuid)
     backfill.add_argument("--phone", default=None)
-    backfill.add_argument(
-        "--account-type", choices=("user", "merchant"), default="user"
-    )
+    backfill.add_argument("--account-type", choices=("user", "merchant"), default="user")
     backfill.add_argument("--admin-role", default="admin")
 
-    reconcile = sub.add_parser(
-        "reconcile-paystack", help="Reconcile a pending Paystack deposit"
-    )
+    reconcile = sub.add_parser("reconcile-paystack", help="Reconcile a pending Paystack deposit")
     reconcile.add_argument("transaction_id", type=_parse_uuid)
     reconcile.add_argument("--admin-role", default="admin")
 
@@ -78,9 +74,7 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     sweep.add_argument("--admin-role", default="admin")
 
-    relay = sub.add_parser(
-        "relay-outbox", help="Publish durable outbox events to the runtime bus"
-    )
+    relay = sub.add_parser("relay-outbox", help="Publish durable outbox events to the runtime bus")
     relay.add_argument("--admin-role", default="admin")
 
     payment_relay = sub.add_parser(
@@ -168,12 +162,8 @@ def _run_payment_worker(args) -> int:
                 except Exception:  # noqa: BLE001 - telemetry failure must not stop business
                     session.rollback()
                     emit("error", "telemetry.queue.failed")
-                _emit_worker_cycle(
-                    reconciliation, payout_reconciliation, delivery, queue
-                )
-            record_worker_heartbeat(
-                get_settings().payment_worker_heartbeat_path, healthy=True
-            )
+                _emit_worker_cycle(reconciliation, payout_reconciliation, delivery, queue)
+            record_worker_heartbeat(get_settings().payment_worker_heartbeat_path, healthy=True)
         except Exception as exc:  # noqa: BLE001 - worker must retry after transient failures
             emit(
                 "error",

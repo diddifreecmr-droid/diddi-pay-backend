@@ -125,8 +125,7 @@ def get_campaign(
         created_at=campaign.created_at,
         closed_at=campaign.closed_at,
         latest_investments=[
-            InvestmentSummary(amount=int(i.amount), created_at=i.created_at)
-            for i in investments
+            InvestmentSummary(amount=int(i.amount), created_at=i.created_at) for i in investments
         ],
     )
 
@@ -212,13 +211,11 @@ def get_payment_order(
     order_id: uuid.UUID, user: CurrentUserDep, session: SessionDep
 ) -> FundPaymentOrderResponse:
     try:
-        view = fund_payment_use_cases(
-            session, InProcessPaymentOrchestrator(session)
-        ).get_order(order_id, user.user_id)
+        view = fund_payment_use_cases(session, InProcessPaymentOrchestrator(session)).get_order(
+            order_id, user.user_id
+        )
     except LookupError as exc:
-        raise NotFound(
-            "Ordre de paiement introuvable.", code="PAYMENT_ORDER_NOT_FOUND"
-        ) from exc
+        raise NotFound("Ordre de paiement introuvable.", code="PAYMENT_ORDER_NOT_FOUND") from exc
     return _payment_response(view)
 
 
@@ -250,9 +247,7 @@ async def diddipay_event(
 
 
 def _loans(session) -> LoanUseCases:
-    return loan_use_cases(
-        session, wallet=get_wallet_service(session), scoring=get_scoring()
-    )
+    return loan_use_cases(session, wallet=get_wallet_service(session), scoring=get_scoring())
 
 
 def _installment(echeance) -> InstallmentItem:
@@ -360,9 +355,7 @@ def get_loan(loan_id: uuid.UUID, user: CurrentUserDep, session: SessionDep) -> L
 
 
 @router.get("/loans/{loan_id}/schedule", response_model=ScheduleResponse)
-def get_schedule(
-    loan_id: uuid.UUID, user: CurrentUserDep, session: SessionDep
-) -> ScheduleResponse:
+def get_schedule(loan_id: uuid.UUID, user: CurrentUserDep, session: SessionDep) -> ScheduleResponse:
     echeances = _loans(session).echeancier(loan_id, user_id=user.user_id)
     return ScheduleResponse(data=[_installment(e) for e in echeances])
 

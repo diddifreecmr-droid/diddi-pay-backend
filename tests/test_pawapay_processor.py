@@ -92,9 +92,13 @@ def test_missing_phone_uses_configured_country():
         sent["body"] = json.loads(http_request.content)
         return httpx.Response(200, json={"redirectUrl": "https://paywith.pawapay.io/v2?x"})
 
-    client = httpx.Client(transport=httpx.MockTransport(handler), base_url="https://api.pawapay.test")
+    client = httpx.Client(
+        transport=httpx.MockTransport(handler), base_url="https://api.pawapay.test"
+    )
     adapter = PawapayPaymentProcessor(
-        api_token="sandbox-token-not-real", base_url="https://api.pawapay.test", client=client,
+        api_token="sandbox-token-not-real",
+        base_url="https://api.pawapay.test",
+        client=client,
         default_country="sen",
     )
 
@@ -164,9 +168,7 @@ def test_initialize_accepted_maps_to_requires_action_redirect():
 
     def handler(http_request):
         captured["body"] = json.loads(http_request.content)
-        return httpx.Response(
-            200, json={"redirectUrl": "https://paywith.pawapay.io/v2?token=abc"}
-        )
+        return httpx.Response(200, json={"redirectUrl": "https://paywith.pawapay.io/v2?token=abc"})
 
     attempt_id = uuid.uuid4()
     result = processor(handler).initialize_payment(request(attempt_id=attempt_id))
@@ -410,7 +412,7 @@ def test_parse_payout_webhook_verifies_signed_callback(monkeypatch):
     signature_date = str(int(time.time()))
     signature_params = (
         '("@method" "@authority" "@path" "signature-date" "content-digest" "content-type")'
-        f";alg=\"ecdsa-p256-sha256\";created={signature_date};expires={int(time.time()) + 300};keyid=\"key-1\""
+        f';alg="ecdsa-p256-sha256";created={signature_date};expires={int(time.time()) + 300};keyid="key-1"'
     )
     signature_base = "\n".join(
         [
@@ -425,10 +427,14 @@ def test_parse_payout_webhook_verifies_signed_callback(monkeypatch):
     ).encode()
     private_key = ec.generate_private_key(ec.SECP256R1())
     signature = private_key.sign(signature_base, ec.ECDSA(hashes.SHA256()))
-    public_key = private_key.public_key().public_bytes(
-        serialization.Encoding.PEM,
-        serialization.PublicFormat.SubjectPublicKeyInfo,
-    ).decode()
+    public_key = (
+        private_key.public_key()
+        .public_bytes(
+            serialization.Encoding.PEM,
+            serialization.PublicFormat.SubjectPublicKeyInfo,
+        )
+        .decode()
+    )
     signed_processor = PawapayPaymentProcessor(
         api_token="sandbox-token-not-real",
         base_url="https://api.pawapay.test",
@@ -472,7 +478,7 @@ def test_parse_payout_webhook_accepts_sha256_signed_callback(monkeypatch):
     signature_date = str(int(time.time()))
     signature_params = (
         '("@method" "@authority" "@path" "signature-date" "content-digest" "content-type")'
-        f";alg=\"ecdsa-p256-sha256\";created={signature_date};expires={int(time.time()) + 300};keyid=\"key-1\""
+        f';alg="ecdsa-p256-sha256";created={signature_date};expires={int(time.time()) + 300};keyid="key-1"'
     )
     signature_base = "\n".join(
         [
@@ -487,10 +493,14 @@ def test_parse_payout_webhook_accepts_sha256_signed_callback(monkeypatch):
     ).encode()
     private_key = ec.generate_private_key(ec.SECP256R1())
     signature = private_key.sign(signature_base, ec.ECDSA(hashes.SHA256()))
-    public_key = private_key.public_key().public_bytes(
-        serialization.Encoding.PEM,
-        serialization.PublicFormat.SubjectPublicKeyInfo,
-    ).decode()
+    public_key = (
+        private_key.public_key()
+        .public_bytes(
+            serialization.Encoding.PEM,
+            serialization.PublicFormat.SubjectPublicKeyInfo,
+        )
+        .decode()
+    )
     signed_processor = PawapayPaymentProcessor(
         api_token="sandbox-token-not-real",
         base_url="https://api.pawapay.test",
@@ -734,8 +744,15 @@ def _refund_lookup(body, status_code=200):
 
 def test_verify_refund_completed_is_succeeded_with_amount():
     result = _refund_lookup(
-        {"status": "FOUND", "data": {"refundId": "77a83e4a-7856-40fb-a286-c5a50635f612",
-                                     "status": "COMPLETED", "amount": "400.00", "currency": "XOF"}}
+        {
+            "status": "FOUND",
+            "data": {
+                "refundId": "77a83e4a-7856-40fb-a286-c5a50635f612",
+                "status": "COMPLETED",
+                "amount": "400.00",
+                "currency": "XOF",
+            },
+        }
     )
 
     assert result.status == RefundStatus.SUCCEEDED
@@ -746,16 +763,27 @@ def test_verify_refund_completed_is_succeeded_with_amount():
 
 def test_verify_refund_failed_carries_the_reason():
     result = _refund_lookup(
-        {"status": "FOUND", "data": {"status": "FAILED", "amount": "400", "currency": "XOF",
-                                     "failureReason": {"failureCode": "RECIPIENT_NOT_FOUND",
-                                                       "failureMessage": "no wallet"}}}
+        {
+            "status": "FOUND",
+            "data": {
+                "status": "FAILED",
+                "amount": "400",
+                "currency": "XOF",
+                "failureReason": {
+                    "failureCode": "RECIPIENT_NOT_FOUND",
+                    "failureMessage": "no wallet",
+                },
+            },
+        }
     )
 
     assert result.status == RefundStatus.FAILED
     assert result.failure_code == "RECIPIENT_NOT_FOUND"
 
 
-@pytest.mark.parametrize("provider_status", ["ACCEPTED", "ENQUEUED", "PROCESSING", "IN_RECONCILIATION", "NEW_WORD"])
+@pytest.mark.parametrize(
+    "provider_status", ["ACCEPTED", "ENQUEUED", "PROCESSING", "IN_RECONCILIATION", "NEW_WORD"]
+)
 def test_verify_refund_unfinished_keeps_waiting(provider_status):
     result = _refund_lookup({"status": "FOUND", "data": {"status": provider_status}})
 

@@ -107,8 +107,10 @@ def collect_violations() -> set[str]:
             _is_under(name, banned) for name in imports for banned in TELEMETRY_MODULES
         ):
             violations.add(f"{layer}-reads-telemetry {rel}")
-        if top == "shared_kernel" and layer != "infra" and any(
-            _is_under(name, banned) for name in imports for banned in FORBIDDEN_IN_DOMAIN
+        if (
+            top == "shared_kernel"
+            and layer != "infra"
+            and any(_is_under(name, banned) for name in imports for banned in FORBIDDEN_IN_DOMAIN)
         ):
             violations.add(f"shared-kernel-imports-technology {rel}")
         if layer == "infra" and _imports_layer(imports, "presentation"):

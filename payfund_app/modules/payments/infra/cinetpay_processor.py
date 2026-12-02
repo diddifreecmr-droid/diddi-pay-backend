@@ -100,16 +100,34 @@ _COUNTRY_BY_DIAL_CODE = {
 # NOT proof the method is activated on this account (that needs a live check).
 _SUPPORTED_METHODS = frozenset(
     {
-        "OM_CI", "MOOV_CI", "MTN_CI", "WAVE_CI",
-        "OM_BF", "MOOV_BF", "WAVE_BF",
-        "OM_ML", "MOOV_ML",
-        "OM_SN", "FREE_SN", "EXPRESSO_SN", "WAVE_SN",
-        "MOOV_TG", "TMONEY_TG",
-        "OM_GN", "MTN_GN",
-        "OM_CM", "MTN_CM",
-        "MOOV_BJ", "MTN_BJ",
-        "OM_CD", "AIRTEL_CD", "MPESA_CD", "AFRICELL_CD",
-        "AIRTEL_NE", "MOOV_NE", "ZAMANI_NE",
+        "OM_CI",
+        "MOOV_CI",
+        "MTN_CI",
+        "WAVE_CI",
+        "OM_BF",
+        "MOOV_BF",
+        "WAVE_BF",
+        "OM_ML",
+        "MOOV_ML",
+        "OM_SN",
+        "FREE_SN",
+        "EXPRESSO_SN",
+        "WAVE_SN",
+        "MOOV_TG",
+        "TMONEY_TG",
+        "OM_GN",
+        "MTN_GN",
+        "OM_CM",
+        "MTN_CM",
+        "MOOV_BJ",
+        "MTN_BJ",
+        "OM_CD",
+        "AIRTEL_CD",
+        "MPESA_CD",
+        "AFRICELL_CD",
+        "AIRTEL_NE",
+        "MOOV_NE",
+        "ZAMANI_NE",
     }
 )
 
@@ -140,7 +158,9 @@ def _resolve_base_url(api_key: str, base_url: str | None) -> str:
     if base_url:
         return base_url.rstrip("/")
     # Auto-detect from the key prefix, exactly as the official SDK does.
-    return "https://api.cinetpay.co" if api_key.startswith("sk_live_") else "https://api.cinetpay.net"
+    return (
+        "https://api.cinetpay.co" if api_key.startswith("sk_live_") else "https://api.cinetpay.net"
+    )
 
 
 class CinetpayPaymentProcessor:
@@ -185,7 +205,9 @@ class CinetpayPaymentProcessor:
 
     # -- HTTP plumbing ---------------------------------------------------------------
 
-    def _raw_request(self, method: str, path: str, *, headers: dict[str, str], **kwargs) -> httpx.Response:
+    def _raw_request(
+        self, method: str, path: str, *, headers: dict[str, str], **kwargs
+    ) -> httpx.Response:
         if self._client is not None:
             return self._client.request(method, path, headers=headers, **kwargs)
         with httpx.Client(base_url=self._base_url, timeout=20.0) as client:
@@ -231,7 +253,9 @@ class CinetpayPaymentProcessor:
             self._token = self._login()
         return self._token
 
-    def _request(self, operation: str, method: str, path: str, **kwargs) -> tuple[httpx.Response, dict[str, Any]]:
+    def _request(
+        self, operation: str, method: str, path: str, **kwargs
+    ) -> tuple[httpx.Response, dict[str, Any]]:
         """Authenticated request with a single expired-token refresh+retry.
 
         Returns (response, parsed_json). Transport errors propagate to the caller, which
@@ -328,7 +352,9 @@ class CinetpayPaymentProcessor:
             return ProviderResult(
                 provider_reference=reference,
                 status=AttemptStatus.FAILED,
-                provider_status=str(details.get("status") or body.get("status") or f"http_{response.status_code}"),
+                provider_status=str(
+                    details.get("status") or body.get("status") or f"http_{response.status_code}"
+                ),
                 failure_code="CINETPAY_INITIALIZATION_FAILED",
                 failure_message=str(
                     details.get("message")
@@ -340,9 +366,7 @@ class CinetpayPaymentProcessor:
             )
         provider_metadata: dict[str, str] = {}
         notify_token = body.get("notify_token") or (
-            body.get("data", {}).get("notify_token")
-            if isinstance(body.get("data"), dict)
-            else None
+            body.get("data", {}).get("notify_token") if isinstance(body.get("data"), dict) else None
         )
         transaction_id = body.get("transaction_id") or (
             body.get("data", {}).get("transaction_id")
@@ -367,21 +391,27 @@ class CinetpayPaymentProcessor:
         try:
             response, body = self._request("verify", "GET", f"/v1/payment/{provider_reference}")
         except (httpx.TimeoutException, httpx.TransportError) as exc:
-            raise ProcessorCallUncertain(provider_reference, "cinetpay verification is unavailable") from exc
+            raise ProcessorCallUncertain(
+                provider_reference, "cinetpay verification is unavailable"
+            ) from exc
         if response.status_code >= 400:
             return ProviderResult(
                 provider_reference=provider_reference,
                 status=AttemptStatus.UNKNOWN,
                 provider_status=f"http_{response.status_code}",
                 failure_code="CINETPAY_VERIFICATION_FAILED",
-                failure_message=str(body.get("description") or "cinetpay payment verification failed")[:255],
+                failure_message=str(
+                    body.get("description") or "cinetpay payment verification failed"
+                )[:255],
             )
         # Verified live: a verify on an unpaid hosted payment is flat -- top-level
         # {code, status: INITIATED, transaction_id, user}. A finalized one may instead carry
         # the state in `details`. Prefer details.status, then top-level, then any data wrapper.
         details = body.get("details") if isinstance(body.get("details"), dict) else {}
         data = body.get("data") if isinstance(body.get("data"), dict) else body
-        provider_status = str(details.get("status") or body.get("status") or data.get("status") or "unknown")
+        provider_status = str(
+            details.get("status") or body.get("status") or data.get("status") or "unknown"
+        )
         status = self._normalize_attempt_status(provider_status)
         amount, currency = self._parse_amount_currency(data)
         failure_code, failure_message = (
@@ -418,7 +448,9 @@ class CinetpayPaymentProcessor:
         phone = destination.get("phone")
         if not phone:
             raise ProcessorRequestRejected("destination.phone is required for a cinetpay payout")
-        payment_method = self._resolve_payment_method(network=destination.get("network"), phone=phone)
+        payment_method = self._resolve_payment_method(
+            network=destination.get("network"), phone=phone
+        )
 
         reference = str(request.payout_id)
         payload: dict[str, Any] = {
@@ -454,7 +486,8 @@ class CinetpayPaymentProcessor:
             return PayoutResult(
                 provider_reference=provider_reference,
                 status=PayoutStatus.FAILED,
-                provider_status=(detail_status or top_status).lower() or f"http_{response.status_code}",
+                provider_status=(detail_status or top_status).lower()
+                or f"http_{response.status_code}",
                 failure_code="CINETPAY_PAYOUT_REJECTED",
                 failure_message=str(
                     details.get("message")
@@ -472,9 +505,13 @@ class CinetpayPaymentProcessor:
 
     def verify_payout(self, provider_reference: str) -> PayoutResult:
         try:
-            response, body = self._request("verify_payout", "GET", f"/v1/transfer/{provider_reference}")
+            response, body = self._request(
+                "verify_payout", "GET", f"/v1/transfer/{provider_reference}"
+            )
         except (httpx.TimeoutException, httpx.TransportError) as exc:
-            raise ProcessorCallUncertain(provider_reference, "cinetpay payout verification is unavailable") from exc
+            raise ProcessorCallUncertain(
+                provider_reference, "cinetpay payout verification is unavailable"
+            ) from exc
         if response.status_code >= 400:
             return PayoutResult(
                 provider_reference=provider_reference,
@@ -607,10 +644,14 @@ class CinetpayPaymentProcessor:
             None,
         )
         if country is None:
-            raise ProcessorRequestRejected(f"cinetpay does not recognise the dial code in phone={phone!r}")
+            raise ProcessorRequestRejected(
+                f"cinetpay does not recognise the dial code in phone={phone!r}"
+            )
         method = f"{prefix}_{country}"
         if method not in _SUPPORTED_METHODS:
-            raise ProcessorRequestRejected(f"cinetpay payment_method {method!r} is not in the supported catalogue")
+            raise ProcessorRequestRejected(
+                f"cinetpay payment_method {method!r} is not in the supported catalogue"
+            )
         return method
 
     @staticmethod

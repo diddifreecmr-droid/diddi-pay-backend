@@ -44,9 +44,7 @@ def upgrade() -> None:
         sa.CheckConstraint(
             "account_type IN ('user','merchant','technical')", name="ck_accounts_type"
         ),
-        sa.CheckConstraint(
-            "status IN ('active','frozen','closed')", name="ck_accounts_status"
-        ),
+        sa.CheckConstraint("status IN ('active','frozen','closed')", name="ck_accounts_status"),
         sa.CheckConstraint(
             "(account_type = 'technical') OR (user_id IS NOT NULL)",
             name="ck_accounts_owner_required",
@@ -95,9 +93,7 @@ def upgrade() -> None:
     op.create_index(
         "idx_ledger_account", "ledger_entries", ["account_id", "created_at"], schema="wallet"
     )
-    op.create_index(
-        "idx_ledger_transaction", "ledger_entries", ["transaction_id"], schema="wallet"
-    )
+    op.create_index("idx_ledger_transaction", "ledger_entries", ["transaction_id"], schema="wallet")
 
     op.create_table(
         "transactions",
@@ -169,9 +165,7 @@ def upgrade() -> None:
         sa.Column("owner_user_id", postgresql.UUID(as_uuid=True), nullable=False),
         sa.Column("title", sa.String(200), nullable=False),
         sa.Column("goal_amount", sa.Numeric(14, 2), nullable=False),
-        sa.Column(
-            "raised_amount", sa.Numeric(14, 2), nullable=False, server_default=sa.text("0")
-        ),
+        sa.Column("raised_amount", sa.Numeric(14, 2), nullable=False, server_default=sa.text("0")),
         sa.Column("currency", sa.CHAR(3), nullable=False, server_default="XOF"),
         sa.Column("status", sa.String(20), nullable=False, server_default="draft"),
         sa.Column("wallet_account_id", postgresql.UUID(as_uuid=True), nullable=False),

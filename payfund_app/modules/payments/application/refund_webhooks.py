@@ -124,9 +124,7 @@ class RefundWebhookUseCases:
             if row is None:
                 raise
             if row.status in {"processed", "ignored"}:
-                return row, RefundWebhookOutcome(
-                    "duplicate", event.event_key, _row_refund_id(row)
-                )
+                return row, RefundWebhookOutcome("duplicate", event.event_key, _row_refund_id(row))
         return row, None
 
     def _close(self, row, event, status: str, message: str, refund_id=None) -> RefundWebhookOutcome:

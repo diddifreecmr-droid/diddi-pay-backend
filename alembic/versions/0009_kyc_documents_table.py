@@ -38,9 +38,7 @@ def upgrade() -> None:
         ),
         sa.CheckConstraint("user_id <> '00000000-0000-0000-0000-000000000000'", name="ck_kyc_user"),
         sa.CheckConstraint("file_id <> ''", name="ck_kyc_file_id"),
-        sa.CheckConstraint(
-            "status IN ('pending','verified','rejected')", name="ck_kyc_status"
-        ),
+        sa.CheckConstraint("status IN ('pending','verified','rejected')", name="ck_kyc_status"),
         schema="wallet",
     )
     op.create_index(

@@ -73,9 +73,7 @@ def test_depot_renvoie_202_sans_rien_ecrire(client, auth, session, make_user):
     assert client.get(f"{BASE}/balance").json()["balance"] == 0
 
 
-def test_depot_confirme_credite_le_client_et_debite_le_suspense(
-    client, auth, session, make_user
-):
+def test_depot_confirme_credite_le_client_et_debite_le_suspense(client, auth, session, make_user):
     user_id, account_id = make_user()
     auth.as_user(user_id)
     transaction_id = client.post(
@@ -91,10 +89,13 @@ def test_depot_confirme_credite_le_client_et_debite_le_suspense(
 
     entries = _entries(session, transaction_id)
     assert len(entries) == 2
-    assert sum(
-        int(e.amount) if e.direction == str(Direction.CREDIT) else -int(e.amount)
-        for e in entries
-    ) == 0
+    assert (
+        sum(
+            int(e.amount) if e.direction == str(Direction.CREDIT) else -int(e.amount)
+            for e in entries
+        )
+        == 0
+    )
 
     # Le compte suspense part à découvert jusqu'à réconciliation (§2). Bucketé par processeur
     # (gateway_mode), pas par opérateur télécom — voir _compte_suspense.
@@ -230,9 +231,7 @@ def test_paystack_refuse_le_retrait_avant_reservation(
     assert response.status_code == 422
     assert response.json()["error"]["code"] == "WITHDRAWAL_NOT_SUPPORTED"
     assert client.get(f"{BASE}/balance").json()["balance"] == 10_000
-    assert session.scalars(
-        select(Transaction).where(Transaction.type == "withdrawal")
-    ).all() == []
+    assert session.scalars(select(Transaction).where(Transaction.type == "withdrawal")).all() == []
     get_settings.cache_clear()
 
 
@@ -308,9 +307,7 @@ def test_deux_retraits_ne_peuvent_pas_depasser_le_solde(
     assert client.get(f"{BASE}/balance").json()["balance"] == 4000
 
 
-def test_retrait_echoue_est_contre_passe(
-    client, auth, session, make_user, fund_account, set_pin
-):
+def test_retrait_echoue_est_contre_passe(client, auth, session, make_user, fund_account, set_pin):
     """§2 : une correction se fait par écriture inverse, jamais par UPDATE/DELETE."""
     user_id, account_id = make_user()
     set_pin(user_id)

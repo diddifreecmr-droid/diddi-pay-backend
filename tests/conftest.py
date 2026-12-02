@@ -197,9 +197,7 @@ def make_user(session: Session):
 
     def _make(phone: str | None = None) -> tuple[uuid.UUID, uuid.UUID]:
         user_id = uuid.uuid4()
-        account = AccountRepository(session).create(
-            user_id=user_id, account_type=AccountType.USER
-        )
+        account = AccountRepository(session).create(user_id=user_id, account_type=AccountType.USER)
         if phone:
             UserPhoneRepository(session).upsert(user_id, phone)
         session.commit()
@@ -232,6 +230,7 @@ def fund_account(session: Session):
     C'est exactement le mouvement d'un dépôt Mobile Money décrit au §2 de l'architecture : crédit
     de l'utilisateur, débit du compte suspense (qui passe en négatif jusqu'à réconciliation).
     """
+
     def _fund(account_id: uuid.UUID, amount: int, provider: str = "orange_money") -> None:
         accounts = AccountRepository(session)
         gateways = GatewayAccountRepository(session)

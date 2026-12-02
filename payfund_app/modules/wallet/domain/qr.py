@@ -67,9 +67,7 @@ class QrPayload:
                 amount=data.get("amount"),
                 origin_module=data.get("origin_module"),
                 expires_at=(
-                    datetime.fromisoformat(data["expires_at"])
-                    if data.get("expires_at")
-                    else None
+                    datetime.fromisoformat(data["expires_at"]) if data.get("expires_at") else None
                 ),
                 nonce=data.get("nonce", ""),
             )
@@ -88,13 +86,9 @@ def _b64decode(text: str) -> bytes:
 
 def sign(payload: QrPayload, secret: str) -> str:
     """Encode et signe un payload. C'est cette chaîne qui est encodée dans l'image du QR."""
-    body = json.dumps(
-        payload._to_dict(), separators=(",", ":"), sort_keys=True
-    ).encode("utf-8")
+    body = json.dumps(payload._to_dict(), separators=(",", ":"), sort_keys=True).encode("utf-8")
     body_b64 = _b64encode(body)
-    signature = hmac.new(
-        secret.encode("utf-8"), body_b64.encode("ascii"), hashlib.sha256
-    ).digest()
+    signature = hmac.new(secret.encode("utf-8"), body_b64.encode("ascii"), hashlib.sha256).digest()
     return f"{body_b64}.{_b64encode(signature)}"
 
 
@@ -105,9 +99,7 @@ def verify(token: str, secret: str) -> QrPayload:
     except ValueError as exc:
         raise InvalidQrCode("Format de QR code invalide.") from exc
 
-    expected = hmac.new(
-        secret.encode("utf-8"), body_b64.encode("ascii"), hashlib.sha256
-    ).digest()
+    expected = hmac.new(secret.encode("utf-8"), body_b64.encode("ascii"), hashlib.sha256).digest()
     try:
         provided = _b64decode(signature_b64)
     except Exception as exc:

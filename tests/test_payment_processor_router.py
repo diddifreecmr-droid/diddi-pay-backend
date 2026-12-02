@@ -118,9 +118,7 @@ def test_preferred_processor_wins_even_when_alphabetically_after_others():
         processor("paystack", directions={PaymentDirection.COLLECTION}, channels={"card"})
     )
     registry.register(
-        processor(
-            "sandbox", directions={PaymentDirection.COLLECTION}, channels={"card"}
-        )
+        processor("sandbox", directions={PaymentDirection.COLLECTION}, channels={"card"})
     )
 
     selected = registry.select(

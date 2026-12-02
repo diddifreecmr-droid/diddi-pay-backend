@@ -16,6 +16,7 @@ from payfund_app.core.errors import Unauthenticated
 from payfund_app.core.security import ServicePrincipal, decode_service_token
 from payfund_app.modules.payments.application.ports import WebhookKind
 from payfund_app.modules.payments.application.processor_router import ProcessorRegistry
+
 # get_processor_registry / reset_processor_registry live in infra since ticket 211 (DiddiFund
 # and the worker must not import presentation); re-exported here, same function objects, so
 # FastAPI dependency overrides keyed on them keep working.
@@ -94,9 +95,7 @@ get_payment_payout_writer = _payment_client_dependency("payment_payout_write_sco
 SessionDep = Annotated[Session, Depends(get_session)]
 PaymentIntentReaderDep = Annotated[PaymentClient, Depends(get_payment_intent_reader)]
 PaymentIntentWriterDep = Annotated[PaymentClient, Depends(get_payment_intent_writer)]
-PaymentIntentVerifierDep = Annotated[
-    PaymentClient, Depends(get_payment_intent_verifier)
-]
+PaymentIntentVerifierDep = Annotated[PaymentClient, Depends(get_payment_intent_verifier)]
 PaymentRefunderDep = Annotated[PaymentClient, Depends(get_payment_refunder)]
 PaymentPayoutReaderDep = Annotated[PaymentClient, Depends(get_payment_payout_reader)]
 PaymentPayoutWriterDep = Annotated[PaymentClient, Depends(get_payment_payout_writer)]

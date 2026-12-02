@@ -85,9 +85,7 @@ class SqlBackofficePaymentOperations:
 
     def retry_callback(self, *, payment_intent_id: uuid.UUID, event_id: uuid.UUID) -> dict:
         row = self.session.scalar(
-            select(PaymentOutboxRecord)
-            .where(PaymentOutboxRecord.id == event_id)
-            .with_for_update()
+            select(PaymentOutboxRecord).where(PaymentOutboxRecord.id == event_id).with_for_update()
         )
         if row is None or row.aggregate_id != payment_intent_id:
             raise NotFound("Callback de paiement introuvable.", code="CALLBACK_NOT_FOUND")
@@ -128,9 +126,7 @@ class SqlBackofficePaymentOperations:
                 settlement_reference=settlement_reference,
             )
         except ValueError as exc:
-            raise UnprocessableEntity(
-                str(exc), code="SETTLEMENT_AMOUNT_INVALID"
-            ) from exc
+            raise UnprocessableEntity(str(exc), code="SETTLEMENT_AMOUNT_INVALID") from exc
         return {
             "payment_intent_id": str(payment_intent_id),
             "amount": amount,

@@ -106,9 +106,7 @@ class RefundUseCases:
 
     def create(self, command: CreateRefundCommand):
         fingerprint = command.fingerprint()
-        existing = self.refunds.get_by_idempotency(
-            command.client_id, command.idempotency_key
-        )
+        existing = self.refunds.get_by_idempotency(command.client_id, command.idempotency_key)
         if existing is not None:
             if existing.request_fingerprint != fingerprint:
                 raise IdempotencyConflict()

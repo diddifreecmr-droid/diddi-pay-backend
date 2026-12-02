@@ -234,11 +234,7 @@ def get_payment_intent(
                 "PAYMENT_INTENT_VERIFY_NOT_CONFIGURED."
             )
         },
-        404: {
-            "description": (
-                "PAYMENT_INTENT_NOT_FOUND: intent inconnu ou owner non autorise."
-            )
-        },
+        404: {"description": ("PAYMENT_INTENT_NOT_FOUND: intent inconnu ou owner non autorise.")},
         409: {
             "description": (
                 "PAYMENT_INTENT_NOT_VERIFIED: statut, couverture, devise ou "
@@ -341,9 +337,7 @@ def cancel_payment_intent(
         raise
 
 
-@router.post(
-    "/{intent_id}/refunds", response_model=RefundResponse, status_code=201
-)
+@router.post("/{intent_id}/refunds", response_model=RefundResponse, status_code=201)
 def create_refund(
     intent_id: uuid.UUID,
     payload: CreateRefundRequest,

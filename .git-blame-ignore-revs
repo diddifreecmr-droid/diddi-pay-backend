@@ -1,0 +1,3 @@
+# Formatting-only commits, skipped by git blame (git config blame.ignoreRevsFile .git-blame-ignore-revs).
+# ruff format of the whole repo (ticket 213)
+3f85a686aab0d80c97622031ab7da67b61289618

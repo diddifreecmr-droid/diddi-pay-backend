@@ -76,8 +76,8 @@ def signed_payload(attempt, *, amount=500_000, currency="XOF", fees=10_000):
 
 
 def configure_processor():
-    app.dependency_overrides[get_webhook_processor_resolver] = lambda: lambda name, kind: (
-        PaystackPaymentProcessor(secret_key="sk_test", webhook_secret=SECRET)
+    app.dependency_overrides[get_webhook_processor_resolver] = lambda: (
+        lambda name, kind: PaystackPaymentProcessor(secret_key="sk_test", webhook_secret=SECRET)
     )
 
 
@@ -106,9 +106,7 @@ def test_signed_success_webhook_completes_intent_once(client, session):
     assert outbox.event_type == "payment.succeeded"
     assert outbox.payload["business_reference"] == "ride:42"
     journals = list(
-        session.scalars(
-            select(FinancialJournalRecord).order_by(FinancialJournalRecord.event_type)
-        )
+        session.scalars(select(FinancialJournalRecord).order_by(FinancialJournalRecord.event_type))
     )
     assert {row.event_type: row.amount for row in journals} == {
         "capture": 5_000,
@@ -145,7 +143,10 @@ def test_amount_mismatch_is_audited_without_completing_payment(client, session):
 
     assert response.status_code == 200
     assert response.json()["status"] == "failed"
-    assert PaymentIntentRepository(session).get(intent.id).status == PaymentIntentStatus.REQUIRES_ACTION
+    assert (
+        PaymentIntentRepository(session).get(intent.id).status
+        == PaymentIntentStatus.REQUIRES_ACTION
+    )
     event = session.scalar(select(ProviderEventRecord))
     assert event.status == "failed"
     assert event.error_message == "provider amount or currency mismatch"

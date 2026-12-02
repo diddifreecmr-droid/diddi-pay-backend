@@ -58,13 +58,17 @@ def _pending_payment(session, *, processor="pawapay", age_minutes=0):
 
 
 def _events(session):
-    return list(session.scalars(select(PaymentOutboxRecord).order_by(PaymentOutboxRecord.created_at)))
+    return list(
+        session.scalars(select(PaymentOutboxRecord).order_by(PaymentOutboxRecord.created_at))
+    )
 
 
 def test_failed_deposit_callback_publishes_payment_failed_once(client, session):
     intent, attempt = _pending_payment(session)
-    app.dependency_overrides[get_webhook_processor_resolver] = lambda: lambda name, kind: (
-        PawapayPaymentProcessor(api_token="t", base_url="https://api.pawapay.test")
+    app.dependency_overrides[get_webhook_processor_resolver] = lambda: (
+        lambda name, kind: PawapayPaymentProcessor(
+            api_token="t", base_url="https://api.pawapay.test"
+        )
     )
     body = {
         "depositId": attempt.provider_reference,
@@ -103,8 +107,12 @@ def test_reconciliation_publishes_payment_failed(session):
     registry.register(_FailingVerify())
     intents, attempts = PaymentIntentRepository(session), PaymentAttemptRepository(session)
     use_cases = PaymentReconciliationUseCases(
-        intents, attempts, ProviderEventRepository(session), registry,
-        SqlAlchemyUnitOfWork(session), PaymentOutboxRepository(session),
+        intents,
+        attempts,
+        ProviderEventRepository(session),
+        registry,
+        SqlAlchemyUnitOfWork(session),
+        PaymentOutboxRepository(session),
         PaymentAccountingService(FinancialLedgerRepository(session)),
     )
 
@@ -117,14 +125,22 @@ def test_reconciliation_publishes_payment_failed(session):
 
 def test_still_pending_after_callback_publishes_nothing(client, session):
     _, attempt = _pending_payment(session)
-    app.dependency_overrides[get_webhook_processor_resolver] = lambda: lambda name, kind: (
-        PawapayPaymentProcessor(api_token="t", base_url="https://api.pawapay.test")
+    app.dependency_overrides[get_webhook_processor_resolver] = lambda: (
+        lambda name, kind: PawapayPaymentProcessor(
+            api_token="t", base_url="https://api.pawapay.test"
+        )
     )
 
-    response = client.post(DEPOSIT_URL, json={
-        "depositId": attempt.provider_reference, "status": "PROCESSING",
-        "requestedAmount": "5000", "currency": "XOF", "country": "CIV",
-    })
+    response = client.post(
+        DEPOSIT_URL,
+        json={
+            "depositId": attempt.provider_reference,
+            "status": "PROCESSING",
+            "requestedAmount": "5000",
+            "currency": "XOF",
+            "country": "CIV",
+        },
+    )
 
     assert response.status_code == 200
     assert _events(session) == []

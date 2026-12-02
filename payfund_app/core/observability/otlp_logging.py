@@ -42,9 +42,7 @@ def logs_endpoint(settings):
             )
         )
     ):
-        raise ValueError(
-            "Logs require a complete HTTPS endpoint without credentials/query"
-        )
+        raise ValueError("Logs require a complete HTTPS endpoint without credentials/query")
     return endpoint
 
 
@@ -97,9 +95,7 @@ class OTLPJsonHandler(logging.Handler):
         )
         self.provider.add_log_record_processor(
             BoundedLogProcessor(
-                CountingLogExporter(
-                    exporter or LogExporter(endpoint=endpoint, timeout=5)
-                ),
+                CountingLogExporter(exporter or LogExporter(endpoint=endpoint, timeout=5)),
                 max_queue_size=256,
                 max_export_batch_size=64,
                 schedule_delay_millis=1000,
@@ -110,18 +106,14 @@ class OTLPJsonHandler(logging.Handler):
 
     def emit(self, record):
         # Exporter diagnostics must never be fed back into the exporter.
-        if self.stopped or record.name.startswith(
-            ("opentelemetry", "urllib3", "requests")
-        ):
+        if self.stopped or record.name.startswith(("opentelemetry", "urllib3", "requests")):
             return
         try:
             line = self.format(record)  # Existing formatter handles JSON AND text.
             payload = json.loads(line)
             self.log.emit(
                 LogRecord(
-                    timestamp=int(
-                        datetime.fromisoformat(payload["timestamp"]).timestamp() * 1e9
-                    ),
+                    timestamp=int(datetime.fromisoformat(payload["timestamp"]).timestamp() * 1e9),
                     body=line,
                     severity_text=payload["level"],
                     severity_number={
@@ -133,9 +125,7 @@ class OTLPJsonHandler(logging.Handler):
                     }.get(payload["level"], SeverityNumber.INFO),
                     trace_id=int(payload.get("trace_id") or "0", 16),
                     span_id=int(payload.get("span_id") or "0", 16),
-                    attributes={
-                        k: payload[k] for k in ("event", "request_id") if k in payload
-                    },
+                    attributes={k: payload[k] for k in ("event", "request_id") if k in payload},
                 )
             )
         except Exception:  # noqa: BLE001 - logging cannot fail business operations
@@ -144,7 +134,5 @@ class OTLPJsonHandler(logging.Handler):
     def close(self):
         if not self.stopped:
             self.stopped = True
-            shutdown_tracing(
-                self.provider
-            )  # Shared bounded flush/shutdown (5 seconds).
+            shutdown_tracing(self.provider)  # Shared bounded flush/shutdown (5 seconds).
         super().close()

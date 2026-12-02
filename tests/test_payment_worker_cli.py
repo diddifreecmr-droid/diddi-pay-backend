@@ -11,23 +11,28 @@ def test_maintenance_command_reports_dead_letters(monkeypatch, capsys):
     monkeypatch.setattr(ops, "configure_logging", lambda: configured.append(True))
     monkeypatch.setattr(ops, "SessionLocal", lambda: nullcontext(object()))
     monkeypatch.setattr(
-        ops, "reconcile_pending_payment_intents",
+        ops,
+        "reconcile_pending_payment_intents",
         lambda _: SimpleNamespace(scanned=2, succeeded=1, mismatched=0),
     )
     monkeypatch.setattr(
-        ops, "deliver_payment_events",
+        ops,
+        "deliver_payment_events",
         lambda _: SimpleNamespace(delivered=1, retried=0),
     )
     monkeypatch.setattr(
-        ops, "reconcile_pending_payouts",
+        ops,
+        "reconcile_pending_payouts",
         lambda _: SimpleNamespace(scanned=0, succeeded=0, failed=0, pending=0),
     )
     monkeypatch.setattr(
-        ops, "reconcile_pending_refunds",
+        ops,
+        "reconcile_pending_refunds",
         lambda _: SimpleNamespace(scanned=0, succeeded=0, failed=0, pending=0),
     )
     monkeypatch.setattr(
-        ops, "payment_event_delivery_status",
+        ops,
+        "payment_event_delivery_status",
         lambda _: {"pending": 0, "delivering": 0, "delivered": 1, "dead_letter": 1},
     )
     assert ops.main(["maintain-payment-intents"]) == 2

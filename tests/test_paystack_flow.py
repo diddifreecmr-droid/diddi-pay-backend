@@ -121,7 +121,10 @@ def test_paystack_webhook_confirms_deposit(client, auth, session, make_user, mon
     inbox = WebhookInboxRepository(session).seen("paystack:charge.success:paystack-ref-1")
     assert inbox is not None
     assert inbox.status == "processed"
-    assert ReconciliationLogRepository(session).latest_for_transaction(transaction.id)[0].reason == "charge_success"
+    assert (
+        ReconciliationLogRepository(session).latest_for_transaction(transaction.id)[0].reason
+        == "charge_success"
+    )
 
 
 def test_paystack_webhook_ignores_duplicate_finalized_transaction(
@@ -173,7 +176,9 @@ def test_paystack_webhook_ignores_duplicate_finalized_transaction(
     assert inbox.status == "processed"
 
 
-def test_paystack_webhook_ignores_duplicate_event_key(client, auth, session, make_user, monkeypatch):
+def test_paystack_webhook_ignores_duplicate_event_key(
+    client, auth, session, make_user, monkeypatch
+):
     monkeypatch.setenv("PAYMENT_GATEWAY_MODE", "paystack")
     monkeypatch.setenv("PAYSTACK_SECRET_KEY", "sk_test_123")
     get_settings.cache_clear()
@@ -219,7 +224,10 @@ def test_paystack_webhook_ignores_duplicate_event_key(client, auth, session, mak
     assert first.status_code == 200
     assert second.status_code == 200
     assert second.json()["reason"] == "duplicate_event"
-    assert WebhookInboxRepository(session).seen("paystack:charge.success:paystack-ref-repeat") is not None
+    assert (
+        WebhookInboxRepository(session).seen("paystack:charge.success:paystack-ref-repeat")
+        is not None
+    )
 
 
 def test_paystack_webhook_reports_invalid_signature(client, monkeypatch):

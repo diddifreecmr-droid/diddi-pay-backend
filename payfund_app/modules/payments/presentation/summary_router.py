@@ -104,9 +104,7 @@ class PilotageAccountingEntry(BaseModel):
 
 
 class PilotageAccountingSummaryResponse(BaseModel):
-    contract_version: Literal["pilotage.accounting-source.v1"] = (
-        "pilotage.accounting-source.v1"
-    )
+    contract_version: Literal["pilotage.accounting-source.v1"] = "pilotage.accounting-source.v1"
     module: Literal["diddipay"] = "diddipay"
     date: date
     timezone: Literal["Africa/Abidjan"] = "Africa/Abidjan"
@@ -288,9 +286,9 @@ def pilotage_accounting_summary(
     date_: Annotated[date, Query(alias="date", description="Business day in Africa/Abidjan")],
     _: Annotated[ServicePrincipal, Depends(require_pilotage_service)],
 ) -> PilotageAccountingSummaryResponse:
-    result = PaymentAccountingSummaryUseCases(
-        SqlPaymentAccountingSummaryRepository(session)
-    ).get(date_)
+    result = PaymentAccountingSummaryUseCases(SqlPaymentAccountingSummaryRepository(session)).get(
+        date_
+    )
     return PilotageAccountingSummaryResponse(
         date=result.date,
         is_final=result.is_final,

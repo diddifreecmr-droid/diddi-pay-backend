@@ -356,9 +356,7 @@ class PawapayCallbacks:
             return RefundStatus.FAILED
         if status in {"ACCEPTED", "SUBMITTED", "PENDING", "PROCESSING", "ENQUEUED"}:
             return RefundStatus.PROCESSING
-        raise ProcessorWebhookRejected(
-            f"pawapay refund callback status is unsupported: {status!r}"
-        )
+        raise ProcessorWebhookRejected(f"pawapay refund callback status is unsupported: {status!r}")
 
 
 def _check_content_digest(raw_body: bytes, digest: str) -> None:

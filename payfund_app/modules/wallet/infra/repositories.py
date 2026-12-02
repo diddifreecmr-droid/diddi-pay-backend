@@ -101,9 +101,7 @@ class AccountRepository:
             else_=-LedgerEntry.amount,
         )
         total: Decimal | None = self.session.scalar(
-            select(func.coalesce(func.sum(signed), 0)).where(
-                LedgerEntry.account_id == account_id
-            )
+            select(func.coalesce(func.sum(signed), 0)).where(LedgerEntry.account_id == account_id)
         )
         account = self.get(account_id)
         currency = account.currency if account else "XOF"
@@ -160,9 +158,7 @@ class TransactionRepository:
         return self.session.get(Transaction, transaction_id)
 
     def get_by_idempotency_key(self, key: str) -> Transaction | None:
-        return self.session.scalar(
-            select(Transaction).where(Transaction.idempotency_key == key)
-        )
+        return self.session.scalar(select(Transaction).where(Transaction.idempotency_key == key))
 
     def get_by_provider_reference(self, reference: str) -> Transaction | None:
         return self.session.scalar(
@@ -277,7 +273,9 @@ class OutboxRepository:
             "outbox.enqueue", kind=trace.SpanKind.PRODUCER, record_exception=False
         ):
             event = OutboxEvent(
-                event_name=event_name, payload=payload, status="pending",
+                event_name=event_name,
+                payload=payload,
+                status="pending",
                 telemetry_context=capture_context(),
             )
             self.session.add(event)

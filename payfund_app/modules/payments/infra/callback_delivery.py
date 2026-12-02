@@ -22,9 +22,7 @@ from payfund_app.modules.payments.application.ports import CallbackTarget
 
 
 class HttpSignedCallbackSender:
-    def __init__(
-        self, client: httpx.Client | None = None, *, timeout: float = 10.0
-    ) -> None:
+    def __init__(self, client: httpx.Client | None = None, *, timeout: float = 10.0) -> None:
         self.client = client
         self.timeout = timeout
 
@@ -65,25 +63,17 @@ class HttpSignedCallbackSender:
             "occurred_at": occurred_at.isoformat(),
             "data": payload,
         }
-        body = json.dumps(envelope, sort_keys=True, separators=(",", ":")).encode(
-            "utf-8"
-        )
-        signature = hmac.new(
-            target.secret.encode("utf-8"), body, hashlib.sha256
-        ).hexdigest()
+        body = json.dumps(envelope, sort_keys=True, separators=(",", ":")).encode("utf-8")
+        signature = hmac.new(target.secret.encode("utf-8"), body, hashlib.sha256).hexdigest()
         headers = {
             "Content-Type": "application/json",
             "X-DiddiPay-Event-ID": str(event_id),
             "X-DiddiPay-Signature": signature,
         }
         context = capture_context()
-        headers.update(
-            {k: v for k, v in context.items() if k in {"traceparent", "tracestate"}}
-        )
+        headers.update({k: v for k, v in context.items() if k in {"traceparent", "tracestate"}})
         request_id = get_request_id() or payload.get("request_id")
-        if isinstance(request_id, str) and re.fullmatch(
-            r"[A-Za-z0-9._-]{1,128}", request_id
-        ):
+        if isinstance(request_id, str) and re.fullmatch(r"[A-Za-z0-9._-]{1,128}", request_id):
             headers["X-Request-ID"] = str(request_id)
         try:
             if self.client is not None:
@@ -148,9 +138,7 @@ class RedisStreamEventSender:
             self.client.xadd(
                 target.url,
                 {
-                    "event": json.dumps(
-                        envelope, sort_keys=True, separators=(",", ":")
-                    ),
+                    "event": json.dumps(envelope, sort_keys=True, separators=(",", ":")),
                     **capture_context(),
                 },
                 maxlen=self.maxlen,

@@ -128,7 +128,9 @@ def test_transfer_insufficient_balance(api: httpx.Client, headers_a: dict, user_
 
 def test_transfer_succeeds_when_funded(api: httpx.Client, headers_a: dict, user_b) -> None:
     if not try_fund_wallet(api, headers_a, amount=5_000):
-        pytest.skip("Deposit stayed pending on staging — gateway not auto-confirming; skipping funded path.")
+        pytest.skip(
+            "Deposit stayed pending on staging — gateway not auto-confirming; skipping funded path."
+        )
     resp = api.post(
         "/wallet/transfer",
         headers={**headers_a, **idem_headers()},
@@ -162,7 +164,9 @@ def test_qr_generate_unknown_merchant(api: httpx.Client, headers_a: dict) -> Non
 
 
 def test_qr_verify_rejects_invalid_payload(api: httpx.Client, headers_a: dict) -> None:
-    resp = api.post("/wallet/qr/verify", headers=headers_a, json={"payload": "not-a-valid-qr-token"})
+    resp = api.post(
+        "/wallet/qr/verify", headers=headers_a, json={"payload": "not-a-valid-qr-token"}
+    )
     assert_error(resp, 422, "INVALID_QR_CODE")
 
 

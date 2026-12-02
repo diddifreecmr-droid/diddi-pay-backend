@@ -29,7 +29,9 @@ class ReconciliationSummary:
 
 
 class PaymentReconciliationUseCases:
-    def __init__(self, intents, attempts, events, processors, uow, outbox=None, accounting=None) -> None:
+    def __init__(
+        self, intents, attempts, events, processors, uow, outbox=None, accounting=None
+    ) -> None:
         self.intents = intents
         self.attempts = attempts
         self.events = events
@@ -40,9 +42,7 @@ class PaymentReconciliationUseCases:
 
     def run(self, *, minimum_age_seconds: int = 300, limit: int = 100) -> ReconciliationSummary:
         cutoff = datetime.now(UTC) - timedelta(seconds=minimum_age_seconds)
-        candidates = self.attempts.pending_for_reconciliation(
-            older_than=cutoff, limit=limit
-        )
+        candidates = self.attempts.pending_for_reconciliation(older_than=cutoff, limit=limit)
         succeeded = failed = pending = mismatched = 0
         for attempt in candidates:
             try:
@@ -78,9 +78,7 @@ class PaymentReconciliationUseCases:
                 mismatched += 1
                 self.uow.commit()
                 continue
-            updater = PaymentWebhookUseCases(
-                self.intents, self.attempts, self.events, self.uow
-            )
+            updater = PaymentWebhookUseCases(self.intents, self.attempts, self.events, self.uow)
             was_succeeded = intent.status == PaymentIntentStatus.SUCCEEDED
             previous_status = intent.status
             updater._apply_status(intent, attempt, result.status)
@@ -89,14 +87,19 @@ class PaymentReconciliationUseCases:
             self.intents.save(intent)
             if result.status == AttemptStatus.SUCCEEDED and not was_succeeded:
                 record_payment_success(
-                    intent, attempt,
+                    intent,
+                    attempt,
                     event_key=f"reconciliation:{attempt.id}",
-                    outbox=self.outbox, accounting=self.accounting,
+                    outbox=self.outbox,
+                    accounting=self.accounting,
                     fee=result.fee or 0,
                 )
             record_payment_outcome(
-                intent, attempt, previous_status=previous_status,
-                event_key=f"reconciliation:{attempt.id}", outbox=self.outbox,
+                intent,
+                attempt,
+                previous_status=previous_status,
+                event_key=f"reconciliation:{attempt.id}",
+                outbox=self.outbox,
             )
             self._log(
                 attempt,

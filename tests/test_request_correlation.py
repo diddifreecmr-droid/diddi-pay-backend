@@ -47,7 +47,9 @@ def test_caller_set_request_id_is_kept():
     token = bind_request_id("req-bound")
     try:
         headers = _sent_headers(
-            lambda transport: httpx.Client(transport=transport, headers={"X-Request-ID": "req-explicit"})
+            lambda transport: httpx.Client(
+                transport=transport, headers={"X-Request-ID": "req-explicit"}
+            )
         )
     finally:
         reset_request_id(token)
