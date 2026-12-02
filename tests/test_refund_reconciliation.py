@@ -230,3 +230,33 @@ def test_unfinished_refund_stays_processing(monkeypatch, session):
     assert result.pending_provider_statuses == {"paystack:pending": 1}
     session.expire_all()
     assert session.get(RefundRecord, refund.id).status == "processing"
+
+
+def test_stuck_pawapay_refund_is_finished_by_reading_it_back(monkeypatch, session):
+    """Ticket 023: a PawaPay refund whose callback was lost is now finished by the worker."""
+    from payfund_app.modules.payments.infra.pawapay_processor import PawapayPaymentProcessor
+
+    intent, refund = _processing_refund(session, processor="pawapay", amount=400)
+
+    def handler(request):
+        assert request.url.path == f"/v2/refunds/{refund.provider_reference}"
+        return httpx.Response(
+            200,
+            json={"status": "FOUND", "data": {"refundId": refund.provider_reference,
+                                              "status": "COMPLETED", "amount": "400.00",
+                                              "currency": "XOF"}},
+        )
+
+    pawapay = PawapayPaymentProcessor(
+        api_token="sandbox-token-not-real",
+        base_url="https://api.pawapay.test",
+        client=httpx.Client(transport=httpx.MockTransport(handler), base_url="https://api.pawapay.test"),
+    )
+    _use_registry(monkeypatch, pawapay)
+
+    result = maintenance.reconcile_pending_refunds(session)
+
+    assert (result.scanned, result.succeeded) == (1, 1)
+    session.expire_all()
+    assert session.get(RefundRecord, refund.id).status == "succeeded"
+    assert PaymentIntentRepository(session).get(intent.id).refunded_amount == 400

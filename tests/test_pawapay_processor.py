@@ -718,3 +718,58 @@ def test_verify_payout_not_found():
 
     assert result.status == PayoutStatus.PROCESSING
     assert result.failure_code == "PAWAPAY_VERIFICATION_FAILED"
+
+
+# -- verify_refund (ticket 023: finish refunds whose callback was lost) ---------------
+
+
+def _refund_lookup(body, status_code=200):
+    def handler(http_request):
+        assert http_request.method == "GET"
+        assert http_request.url.path == "/v2/refunds/77a83e4a-7856-40fb-a286-c5a50635f612"
+        return httpx.Response(status_code, json=body)
+
+    return processor(handler).verify_refund("77a83e4a-7856-40fb-a286-c5a50635f612")
+
+
+def test_verify_refund_completed_is_succeeded_with_amount():
+    result = _refund_lookup(
+        {"status": "FOUND", "data": {"refundId": "77a83e4a-7856-40fb-a286-c5a50635f612",
+                                     "status": "COMPLETED", "amount": "400.00", "currency": "XOF"}}
+    )
+
+    assert result.status == RefundStatus.SUCCEEDED
+    assert result.amount == 400
+    assert result.currency == "XOF"
+    assert result.provider_status == "completed"
+
+
+def test_verify_refund_failed_carries_the_reason():
+    result = _refund_lookup(
+        {"status": "FOUND", "data": {"status": "FAILED", "amount": "400", "currency": "XOF",
+                                     "failureReason": {"failureCode": "RECIPIENT_NOT_FOUND",
+                                                       "failureMessage": "no wallet"}}}
+    )
+
+    assert result.status == RefundStatus.FAILED
+    assert result.failure_code == "RECIPIENT_NOT_FOUND"
+
+
+@pytest.mark.parametrize("provider_status", ["ACCEPTED", "ENQUEUED", "PROCESSING", "IN_RECONCILIATION", "NEW_WORD"])
+def test_verify_refund_unfinished_keeps_waiting(provider_status):
+    result = _refund_lookup({"status": "FOUND", "data": {"status": provider_status}})
+
+    assert result.status == RefundStatus.PROCESSING
+
+
+def test_verify_refund_not_found_or_error_keeps_waiting():
+    assert _refund_lookup({"status": "NOT_FOUND"}).status == RefundStatus.PROCESSING
+    assert _refund_lookup({"status": "REJECTED"}, status_code=500).provider_status == "http_500"
+
+
+def test_verify_refund_network_error_is_uncertain():
+    def handler(http_request):
+        raise httpx.ConnectError("down")
+
+    with pytest.raises(ProcessorCallUncertain):
+        processor(handler).verify_refund("77a83e4a-7856-40fb-a286-c5a50635f612")

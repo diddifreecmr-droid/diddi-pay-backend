@@ -126,6 +126,9 @@ class PawapayPaymentProcessor:
         channels=frozenset({"mobile_money"}),
         networks=frozenset(_PROVIDER_FAMILIES),
         webhooks=frozenset({WebhookKind.PAYMENT, WebhookKind.REFUND, WebhookKind.PAYOUT}),
+        # GET /v2/refunds/{refundId}: the worker finishes a refund whose callback was lost
+        # (ticket 023: three refunds stayed processing after the 401 callback period).
+        refund_verification=True,
     )
 
     def __init__(
@@ -420,6 +423,52 @@ class PawapayPaymentProcessor:
             provider_status=provider_status,
             failure_code=failure_code,
             failure_message=failure_message,
+        )
+
+    def verify_refund(self, provider_reference: str) -> RefundResult:
+        """Read a refund back: GET /v2/refunds/{refundId} (ticket 023).
+
+        provider_reference is the refundId DiddiPay sent (the refund's UUID). Only COMPLETED
+        and FAILED are final; anything else (ACCEPTED, ENQUEUED, PROCESSING,
+        IN_RECONCILIATION, or a failed lookup) keeps the refund waiting.
+        """
+        try:
+            response = self._request("refund", "GET", f"/v2/refunds/{provider_reference}")
+        except (httpx.TimeoutException, httpx.TransportError) as exc:
+            raise ProcessorCallUncertain(
+                provider_reference, "pawapay refund status is unavailable"
+            ) from exc
+        body = self._json(response)
+        data = body.get("data") if isinstance(body.get("data"), dict) else {}
+        if response.status_code >= 400 or body.get("status") != "FOUND" or not data:
+            return RefundResult(
+                provider_reference=provider_reference,
+                status=RefundStatus.PROCESSING,
+                provider_status=f"http_{response.status_code}",
+            )
+        provider_status = str(data.get("status") or "").upper()
+        if provider_status == "COMPLETED":
+            status = RefundStatus.SUCCEEDED
+        elif provider_status == "FAILED":
+            status = RefundStatus.FAILED
+        else:
+            status = RefundStatus.PROCESSING
+        failure_code, failure_message = (
+            self._failure_reason(data) if status == RefundStatus.FAILED else (None, None)
+        )
+        try:
+            amount = self._parse_amount(data.get("amount"))
+        except (TypeError, ValueError):
+            amount = None
+        currency = data.get("currency")
+        return RefundResult(
+            provider_reference=provider_reference,
+            status=status,
+            provider_status=provider_status.lower() or "unknown",
+            failure_code=failure_code,
+            failure_message=failure_message,
+            amount=amount,
+            currency=str(currency).upper() if currency else None,
         )
 
     def parse_deposit_webhook(
