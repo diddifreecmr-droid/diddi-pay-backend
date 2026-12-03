@@ -46,7 +46,10 @@ Payment events leave through the SQL outbox `payments.outbox_events` and the `pa
 - `payment.succeeded` data keys: `event_id`, `payment_intent_id`, `business_reference`, `amount`, `currency`, `status`.
 - `payout.*` data keys: `payout_id`, `business_reference`, `beneficiary_reference`, `amount`, `currency`, `status`, `metadata`.
 - Delivery is at-least-once. Any non-2xx answer is a failure. Retries use exponential backoff; after 10 failures the row becomes `dead_letter`. A missing target for a `client_id` also counts as a failure.
-- There is no `payment.failed` or `payment.cancelled` event.
+- `payment.failed` / `payment.cancelled` data add `failure_code`, `failure_message` and `failure_reason` (ticket 228: stable values `insufficient_funds`, `cancelled_by_user`, `operator_refused`, `expired`, `invalid_phone`, `network_unavailable`, `processor_error`, `unknown`; treat any other value as `unknown`). The same `failure_reason` field is on `PaymentIntentResponse`, `PaymentAttemptResponse`, `PayoutResponse` and `payout.*` data.
+- `POST /payment-intents/{id}/cancel` (ticket 226) is allowed while the intent is `requires_action` or `processing` and the attempt is `pending` or `requires_action`; it sends `payment.cancelled`.
+- **A module can receive `payment.succeeded` after `payment.failed` or `payment.cancelled`** (tickets 226, 022): when the provider confirms a late payment (webhook, or re-check up to 2 hours after creation), the intent reopens as `succeeded`. Consumers must accept this transition. An unpaid Paystack page stays `requires_action` up to 60 minutes, then fails with `failure_code` `PAYMENT_PAGE_EXPIRED` (`failure_reason` `expired`). Contract notes sent: tickets 229 (DiddiGo), 230 (DiddiSend).
+- The `client_id` in `PAYMENT_SERVICE_CLIENT_IDS`, `PAYMENT_CALLBACK_TARGETS` and `PAYMENT_CHECKOUT_RETURN_TARGETS` must be the exact client id inside the caller's DiddiFreeID token (staging example: DiddiFood is `diddifood-staging-diddipay`). A different name gives `403 SERVICE_CLIENT_FORBIDDEN` or events that are never delivered.
 
 ### Other (tokens, JWKS, shared files, packages)
 | What | Known consumers | Defined in |
@@ -140,3 +143,8 @@ A processor is registered only when its credentials are set (`get_processor_regi
 - **DiddiAdmin token for `/wallet/ops/*`**: these routes need a user JWT with `role = admin`. Which token DiddiAdmin sends is not verified.
 - **DiddiRadar** (pilotage consumer) and **diddi-review-worker** (`app/adapters/diddipay.py` is an empty placeholder) are not real verified consumers.
 - Other sibling `INTEGRATIONS.md` files did not exist yet (only `diddi-go-backend`), so consumer claims come from grepping their code. `.env*` files and `DiddiPay_DiddiGo_Env_Routes_Matrix.md` were not read; env var names come from `payfund_app/core/config.py` and `docker-compose*.yml`.
+
+## Correlation headers (ticket 176)
+- **Accepted on every route:** `X-Request-ID` (`[A-Za-z0-9._-]{1,128}`, else replaced by a generated id), `X-Correlation-ID` only when `X-Request-ID` is absent, W3C `traceparent` / `tracestate`. Every response carries `X-Request-ID`.
+- **Sent on every outgoing call:** `X-Request-ID`, tracing on or off. `traceparent` is added when tracing is on. Covered: PawaPay, CinetPay, Paystack, Jeko, the legacy wallet gateways, and the signed module callbacks (DiddiGo, DiddiSend, DiddiFood, DiddiShop, DiddiFund). Outside providers included, per decision D9. The internal-host allow-list goes in `core/observability/tracing.py` `_propagate_to`.
+- **Async:** module callbacks and Redis stream events carry the request id and traceparent of the request that created the event, not the worker's. Worker runs log with their own `worker-<hex>` id.
