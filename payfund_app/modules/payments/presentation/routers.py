@@ -79,6 +79,7 @@ def _use_cases(session, processors) -> PaymentUseCases:
         processors,
         SqlAlchemyUnitOfWork(session),
         default_processor=get_settings().payment_processor_mode,
+        outbox=PaymentOutboxRepository(session),
     )
 
 

@@ -199,12 +199,24 @@ class PaymentAttemptRepository:
         return attempts[-1].attempt_number + 1 if attempts else 1
 
     def pending_for_reconciliation(
-        self, *, older_than: datetime, limit: int = 100
+        self,
+        *,
+        older_than: datetime,
+        limit: int = 100,
+        cancelled_created_after: datetime | None = None,
     ) -> list[PaymentAttempt]:
+        waiting = PaymentAttemptRecord.status.in_(["requires_action", "processing", "unknown"])
+        if cancelled_created_after is not None:
+            # Ticket 226: a cancelled payment whose page may still be paid is re-checked too.
+            waiting = or_(
+                waiting,
+                (PaymentAttemptRecord.status == "cancelled")
+                & (PaymentAttemptRecord.created_at >= cancelled_created_after),
+            )
         rows = self.session.scalars(
             select(PaymentAttemptRecord)
             .where(
-                PaymentAttemptRecord.status.in_(["requires_action", "processing", "unknown"]),
+                waiting,
                 PaymentAttemptRecord.provider_reference.is_not(None),
                 PaymentAttemptRecord.updated_at <= older_than,
             )
