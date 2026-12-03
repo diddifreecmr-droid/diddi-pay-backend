@@ -19,6 +19,11 @@ from payfund_app.modules.payments.application.webhooks import PaymentWebhookUseC
 from payfund_app.modules.payments.domain import AttemptStatus, PaymentIntentStatus
 
 
+# Ticket 226: how long after creation a cancelled payment is still re-checked with the
+# provider (longer than any provider payment page lives: Paystack about 30 min).
+CANCELLED_RECHECK_WINDOW = timedelta(hours=2)
+
+
 @dataclass(frozen=True, slots=True)
 class ReconciliationSummary:
     scanned: int
@@ -41,8 +46,13 @@ class PaymentReconciliationUseCases:
         self.accounting = accounting
 
     def run(self, *, minimum_age_seconds: int = 300, limit: int = 100) -> ReconciliationSummary:
-        cutoff = datetime.now(UTC) - timedelta(seconds=minimum_age_seconds)
-        candidates = self.attempts.pending_for_reconciliation(older_than=cutoff, limit=limit)
+        now = datetime.now(UTC)
+        cutoff = now - timedelta(seconds=minimum_age_seconds)
+        candidates = self.attempts.pending_for_reconciliation(
+            older_than=cutoff,
+            limit=limit,
+            cancelled_created_after=now - CANCELLED_RECHECK_WINDOW,
+        )
         succeeded = failed = pending = mismatched = 0
         for attempt in candidates:
             try:
@@ -76,6 +86,17 @@ class PaymentReconciliationUseCases:
             ):
                 self._log(attempt, "failed", {"reason": "amount_or_currency_mismatch"})
                 mismatched += 1
+                self.uow.commit()
+                continue
+            if (
+                attempt.status == AttemptStatus.CANCELLED
+                and result.status != AttemptStatus.SUCCEEDED
+            ):
+                # Ticket 226: still unpaid after cancel. Check again after minimum_age, not
+                # every cycle; no inbox row for a non-event.
+                attempt.updated_at = now
+                self.attempts.save(attempt)
+                pending += 1
                 self.uow.commit()
                 continue
             updater = PaymentWebhookUseCases(self.intents, self.attempts, self.events, self.uow)

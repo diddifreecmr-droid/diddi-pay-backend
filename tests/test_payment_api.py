@@ -152,14 +152,17 @@ def test_list_payment_intents_is_scoped_to_client(client):
     assert len(response.json()["data"]) == 1
 
 
-def test_initialized_payment_cannot_be_cancelled_only_locally(client):
+def test_initialized_unpaid_payment_can_be_cancelled_once(client):
+    # Ticket 226: was 409 ("cannot be cancelled locally"); an unpaid payment whose page is
+    # open can now be cancelled. A second cancel is refused.
     created = client.post(BASE, headers=HEADERS, json=payload()).json()
-    response = client.post(
-        f"{BASE}/{created['id']}/cancel",
-        headers={"X-Client-ID": "diddigo", "X-Service-Key": "test-service-key"},
-    )
-    assert response.status_code == 409
-    assert response.json()["error"]["code"] == "PAYMENT_OPERATION_CONFLICT"
+    headers = {"X-Client-ID": "diddigo", "X-Service-Key": "test-service-key"}
+    response = client.post(f"{BASE}/{created['id']}/cancel", headers=headers)
+    again = client.post(f"{BASE}/{created['id']}/cancel", headers=headers)
+    assert response.status_code == 200
+    assert response.json()["status"] == "cancelled"
+    assert again.status_code == 409
+    assert again.json()["error"]["code"] == "PAYMENT_OPERATION_CONFLICT"
 
 
 def test_openapi_documents_all_payment_intent_requests(client):
