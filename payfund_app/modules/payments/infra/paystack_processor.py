@@ -372,7 +372,11 @@ class PaystackPaymentProcessor:
     def _normalize_status(status: str) -> AttemptStatus:
         if status == "success":
             return AttemptStatus.SUCCEEDED
-        if status in {"failed", "abandoned", "reversed"}:
+        # Ticket 022: "abandoned" means the page is not completed YET (it may still be paid),
+        # not a failure. Reconciliation gives up after the page life (PAYMENT_PAGE_LIFETIME).
+        if status == "abandoned":
+            return AttemptStatus.REQUIRES_ACTION
+        if status in {"failed", "reversed"}:
             return AttemptStatus.FAILED
         if status in {"pending", "ongoing", "processing", "queued"}:
             return AttemptStatus.PROCESSING

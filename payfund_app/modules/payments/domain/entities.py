@@ -146,7 +146,8 @@ _ATTEMPT_TRANSITIONS: dict[AttemptStatus, frozenset[AttemptStatus]] = {
         {AttemptStatus.PROCESSING, AttemptStatus.SUCCEEDED, AttemptStatus.FAILED}
     ),
     AttemptStatus.SUCCEEDED: frozenset(),
-    AttemptStatus.FAILED: frozenset(),
+    # Ticket 022: a provider-confirmed payment after a failure is recorded, never lost.
+    AttemptStatus.FAILED: frozenset({AttemptStatus.SUCCEEDED}),
     AttemptStatus.CANCELLED: frozenset({AttemptStatus.SUCCEEDED}),  # ticket 226
 }
 

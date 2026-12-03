@@ -134,7 +134,7 @@ def test_initialize_timeout_is_ambiguous_not_failed():
     [
         ("success", AttemptStatus.SUCCEEDED),
         ("failed", AttemptStatus.FAILED),
-        ("abandoned", AttemptStatus.FAILED),
+        ("abandoned", AttemptStatus.REQUIRES_ACTION),  # ticket 022: not paid yet
         ("pending", AttemptStatus.PROCESSING),
         ("mystery", AttemptStatus.UNKNOWN),
     ],
