@@ -203,15 +203,16 @@ class PaymentAttemptRepository:
         *,
         older_than: datetime,
         limit: int = 100,
-        cancelled_created_after: datetime | None = None,
+        closed_created_after: datetime | None = None,
     ) -> list[PaymentAttempt]:
         waiting = PaymentAttemptRecord.status.in_(["requires_action", "processing", "unknown"])
-        if cancelled_created_after is not None:
-            # Ticket 226: a cancelled payment whose page may still be paid is re-checked too.
+        if closed_created_after is not None:
+            # Tickets 226 / 022: a cancelled or failed payment whose page may still be paid is
+            # re-checked too, for a limited time.
             waiting = or_(
                 waiting,
-                (PaymentAttemptRecord.status == "cancelled")
-                & (PaymentAttemptRecord.created_at >= cancelled_created_after),
+                PaymentAttemptRecord.status.in_(["cancelled", "failed"])
+                & (PaymentAttemptRecord.created_at >= closed_created_after),
             )
         rows = self.session.scalars(
             select(PaymentAttemptRecord)

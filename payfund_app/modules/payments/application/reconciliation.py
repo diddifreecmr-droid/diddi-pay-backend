@@ -19,9 +19,13 @@ from payfund_app.modules.payments.application.webhooks import PaymentWebhookUseC
 from payfund_app.modules.payments.domain import AttemptStatus, PaymentIntentStatus
 
 
-# Ticket 226: how long after creation a cancelled payment is still re-checked with the
-# provider (longer than any provider payment page lives: Paystack about 30 min).
-CANCELLED_RECHECK_WINDOW = timedelta(hours=2)
+# Tickets 226 / 022: how long after creation a cancelled or failed payment is still re-checked
+# with the provider (longer than any provider payment page lives: Paystack about 30 min).
+CLOSED_RECHECK_WINDOW = timedelta(hours=2)
+# Ticket 022: a payment whose customer still has not acted after this is given up as failed
+# (reason "expired"). Longer than the Paystack page life, so a paid page is never cut short.
+PAYMENT_PAGE_LIFETIME = timedelta(minutes=60)
+PAYMENT_PAGE_EXPIRED = "PAYMENT_PAGE_EXPIRED"
 
 
 @dataclass(frozen=True, slots=True)
@@ -51,7 +55,7 @@ class PaymentReconciliationUseCases:
         candidates = self.attempts.pending_for_reconciliation(
             older_than=cutoff,
             limit=limit,
-            cancelled_created_after=now - CANCELLED_RECHECK_WINDOW,
+            closed_created_after=now - CLOSED_RECHECK_WINDOW,
         )
         succeeded = failed = pending = mismatched = 0
         for attempt in candidates:
@@ -89,20 +93,29 @@ class PaymentReconciliationUseCases:
                 self.uow.commit()
                 continue
             if (
-                attempt.status == AttemptStatus.CANCELLED
+                attempt.status in {AttemptStatus.CANCELLED, AttemptStatus.FAILED}
                 and result.status != AttemptStatus.SUCCEEDED
             ):
-                # Ticket 226: still unpaid after cancel. Check again after minimum_age, not
-                # every cycle; no inbox row for a non-event.
+                # Tickets 226 / 022: still unpaid after cancel or failure. Check again after
+                # minimum_age, not every cycle; no inbox row for a non-event.
                 attempt.updated_at = now
                 self.attempts.save(attempt)
                 pending += 1
                 self.uow.commit()
                 continue
+            status = result.status
+            if (
+                status == AttemptStatus.REQUIRES_ACTION
+                and attempt.created_at <= now - PAYMENT_PAGE_LIFETIME
+            ):
+                # Ticket 022: the customer never completed the page; give up now.
+                status = AttemptStatus.FAILED
+                attempt.failure_code = PAYMENT_PAGE_EXPIRED
+                attempt.failure_message = "the customer did not complete the payment page in time"
             updater = PaymentWebhookUseCases(self.intents, self.attempts, self.events, self.uow)
             was_succeeded = intent.status == PaymentIntentStatus.SUCCEEDED
             previous_status = intent.status
-            updater._apply_status(intent, attempt, result.status)
+            updater._apply_status(intent, attempt, status)
             attempt.provider_status = result.provider_status
             self.attempts.save(attempt)
             self.intents.save(intent)
@@ -125,11 +138,11 @@ class PaymentReconciliationUseCases:
             self._log(
                 attempt,
                 "processed",
-                {"provider_status": result.provider_status, "outcome": str(result.status)},
+                {"provider_status": result.provider_status, "outcome": str(status)},
             )
-            if result.status == AttemptStatus.SUCCEEDED:
+            if status == AttemptStatus.SUCCEEDED:
                 succeeded += 1
-            elif result.status == AttemptStatus.FAILED:
+            elif status == AttemptStatus.FAILED:
                 failed += 1
             else:
                 pending += 1
