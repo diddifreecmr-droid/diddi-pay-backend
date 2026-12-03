@@ -11,9 +11,9 @@ from fastapi.testclient import TestClient
 from payfund_app.core.config import get_settings
 from payfund_app.core.observability.context import bind_request_id, reset_request_id
 from payfund_app.core.observability.redaction import REDACTED, redact
-from payfund_app.shared_kernel import logging as logging_module
+from payfund_app.shared_kernel.infra import logging as logging_module
 from payfund_app.main import app
-from payfund_app.shared_kernel.logging import (
+from payfund_app.shared_kernel.infra.logging import (
     build_log_payload,
     configure_logging,
     emit,
@@ -80,7 +80,8 @@ def test_optional_file_logs_are_bounded_and_redacted(monkeypatch, tmp_path) -> N
         configure_logging()
         assert logger.disabled is False
         handlers = [
-            handler for handler in logger.handlers
+            handler
+            for handler in logger.handlers
             if getattr(handler, "_diddipay_file", None) == str(path)
         ]
         assert len(handlers) == 1
@@ -104,9 +105,7 @@ def test_optional_file_logs_are_bounded_and_redacted(monkeypatch, tmp_path) -> N
 def test_request_id_is_propagated_or_generated() -> None:
     client = TestClient(app)
 
-    propagated = client.get(
-        "/payfund/v1/health", headers={"X-Request-ID": "diddigo-req-42"}
-    )
+    propagated = client.get("/payfund/v1/health", headers={"X-Request-ID": "diddigo-req-42"})
     generated = client.get("/payfund/v1/health", headers={"X-Request-ID": "invalid id"})
 
     assert propagated.status_code == 200
@@ -167,14 +166,10 @@ def test_metrics_are_protected_and_hidden_from_openapi(monkeypatch) -> None:
     client = TestClient(app)
 
     missing = client.get("/internal/metrics")
-    wrong = client.get(
-        "/internal/metrics", headers={"Authorization": "Bearer wrong-token"}
-    )
+    wrong = client.get("/internal/metrics", headers={"Authorization": "Bearer wrong-token"})
     allowed = client.get(
         "/internal/metrics",
-        headers={
-            "Authorization": "Bearer test-metrics-token-with-at-least-32-characters"
-        },
+        headers={"Authorization": "Bearer test-metrics-token-with-at-least-32-characters"},
     )
     schema = client.get("/payfund/v1/openapi.json").json()
     get_settings.cache_clear()
@@ -196,9 +191,7 @@ def test_metrics_use_route_templates_not_resource_ids(monkeypatch) -> None:
     client.get(f"/payfund/v1/payment-intents/{intent_id}")
     metrics = client.get(
         "/internal/metrics",
-        headers={
-            "Authorization": "Bearer test-metrics-token-with-at-least-32-characters"
-        },
+        headers={"Authorization": "Bearer test-metrics-token-with-at-least-32-characters"},
     ).text
     get_settings.cache_clear()
 

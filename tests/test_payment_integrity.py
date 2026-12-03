@@ -27,7 +27,11 @@ def test_audit_is_bounded_and_reports_more_rows():
 def test_sql_audit_only_reads_confirmed_intents_and_both_effects():
     class Session:
         def execute(self, statement):
-            sql = str(statement.compile(dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}))
+            sql = str(
+                statement.compile(
+                    dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}
+                )
+            )
             assert "succeeded" in sql
             assert "partially_refunded" in sql
             assert "refunded" in sql

@@ -35,9 +35,7 @@ def test_payment_service_token_enforces_client_audience_and_route_scope(monkeypa
         )
 
     monkeypatch.setattr(deps, "decode_service_token", verify)
-    client = deps.get_payment_intent_writer(
-        "Bearer signed-token", "diddigo-staging", None
-    )
+    client = deps.get_payment_intent_writer("Bearer signed-token", "diddigo-staging", None)
 
     assert client.authentication_method == "service_token"
     assert captured == {
@@ -53,9 +51,7 @@ def test_invalid_bearer_never_falls_back_to_legacy_key(monkeypatch):
     monkeypatch.setattr(deps, "get_settings", lambda: _settings())
 
     with pytest.raises(Unauthenticated):
-        deps.get_payment_intent_writer(
-            "Basic invalid", "diddigo-staging", "legacy-secret"
-        )
+        deps.get_payment_intent_writer("Basic invalid", "diddigo-staging", "legacy-secret")
 
 
 def test_legacy_key_requires_explicit_fallback_switch(monkeypatch):
@@ -72,9 +68,7 @@ def test_legacy_key_requires_explicit_fallback_switch(monkeypatch):
 def test_legacy_key_remains_available_during_staging_migration(monkeypatch):
     monkeypatch.setattr(deps, "get_settings", lambda: _settings())
 
-    client = deps.get_payment_intent_writer(
-        None, "diddigo-staging", "legacy-secret"
-    )
+    client = deps.get_payment_intent_writer(None, "diddigo-staging", "legacy-secret")
 
     assert client.client_id == "diddigo-staging"
     assert client.authentication_method == "legacy_key"
@@ -117,6 +111,4 @@ def test_payment_intent_verifier_rejects_another_service_subject(monkeypatch):
     monkeypatch.setattr(deps, "decode_service_token", verify)
 
     with pytest.raises(Unauthenticated):
-        deps.get_payment_intent_verifier(
-            "Bearer signed-token", "diddigo-staging", "legacy-secret"
-        )
+        deps.get_payment_intent_verifier("Bearer signed-token", "diddigo-staging", "legacy-secret")

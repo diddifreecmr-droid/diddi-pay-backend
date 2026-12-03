@@ -15,8 +15,6 @@ from dataclasses import dataclass
 from datetime import date, datetime, timezone
 from decimal import Decimal
 
-from sqlalchemy.orm import Session
-
 from payfund_app.modules.fund.domain.entities import (
     CampaignStatus,
     InstallmentStatus,
@@ -41,16 +39,12 @@ from payfund_app.modules.fund.domain.loan import (
     calculer_conditions,
     construire_echeancier,
 )
-from payfund_app.modules.fund.infra.models import (
-    Campaign,
-    Investment,
-    Loan,
-    RepaymentSchedule,
-)
-from payfund_app.modules.fund.infra.repositories import (
-    CampaignRepository,
-    InvestmentRepository,
-    LoanRepository,
+from payfund_app.modules.fund.application.ports import (
+    CampaignRow as Campaign,
+    FundUnitOfWorkPort,
+    InstallmentRow as RepaymentSchedule,
+    InvestmentRow as Investment,
+    LoanRow as Loan,
 )
 from payfund_app.shared_kernel.contracts.scoring_provider import ScoringPort
 from payfund_app.shared_kernel.contracts.wallet_provider import WalletServicePort
@@ -71,10 +65,13 @@ class InvestmentResult:
 
 
 class FundUseCases:
-    def __init__(self, session: Session, wallet: WalletServicePort) -> None:
-        self.session = session
-        self.campaigns = CampaignRepository(session)
-        self.investments = InvestmentRepository(session)
+    def __init__(
+        self, *, campaigns, investments, uow: FundUnitOfWorkPort, wallet: WalletServicePort
+    ) -> None:
+        # Repositories and unit of work are built in infra (fund/infra/factories.py).
+        self.campaigns = campaigns
+        self.investments = investments
+        self.uow = uow
         self.wallet = wallet
 
     # --- Campagnes -----------------------------------------------------------
@@ -105,9 +102,7 @@ class FundUseCases:
     ) -> tuple[list[Campaign], int]:
         return self.campaigns.list_by_status(status, page, page_size)
 
-    def detail_campagne(
-        self, campaign_id: uuid.UUID
-    ) -> tuple[Campaign, list[Investment]]:
+    def detail_campagne(self, campaign_id: uuid.UUID) -> tuple[Campaign, list[Investment]]:
         campaign = self.campaigns.get(campaign_id)
         if campaign is None:
             raise CampaignNotFound()
@@ -173,7 +168,7 @@ class FundUseCases:
             wallet_transaction_id=wallet_transaction_id,
         )
         campaign.raised_amount = campaign.raised_amount + Decimal(round_money(amount))
-        self.session.flush()
+        self.uow.flush()
 
         return InvestmentResult(investment, wallet_transaction_id)
 
@@ -183,11 +178,17 @@ class LoanUseCases:
     et les remboursements retournent dans ce même pool."""
 
     def __init__(
-        self, session: Session, wallet: WalletServicePort, scoring: ScoringPort
+        self,
+        *,
+        campaigns,
+        loans,
+        uow: FundUnitOfWorkPort,
+        wallet: WalletServicePort,
+        scoring: ScoringPort,
     ) -> None:
-        self.session = session
-        self.campaigns = CampaignRepository(session)
-        self.loans = LoanRepository(session)
+        self.campaigns = campaigns
+        self.loans = loans
+        self.uow = uow
         self.wallet = wallet
         self.scoring = scoring
 
@@ -293,7 +294,7 @@ class LoanUseCases:
             str(LoanStatus.DISBURSED),
             {"wallet_transaction_id": str(wallet_transaction_id)},
         )
-        self.session.flush()
+        self.uow.flush()
         return loan
 
     # --- Lecture -------------------------------------------------------------
@@ -305,16 +306,14 @@ class LoanUseCases:
         tiers : contrairement aux campagnes, un prêt est une donnée privée de l'emprunteur."""
         return self.loans.list_by_borrower(borrower_user_id, status, page, page_size)
 
-    def detail(self, loan_id: uuid.UUID, *, user_id: uuid.UUID) -> tuple[Loan, RepaymentSchedule | None]:
+    def detail(
+        self, loan_id: uuid.UUID, *, user_id: uuid.UUID
+    ) -> tuple[Loan, RepaymentSchedule | None]:
         loan = self.loans.get(loan_id)
         if loan is None or loan.borrower_user_id != user_id:
             raise LoanNotFound()
         prochaine = next(
-            (
-                e
-                for e in self.loans.echeancier(loan_id)
-                if e.status != str(InstallmentStatus.PAID)
-            ),
+            (e for e in self.loans.echeancier(loan_id) if e.status != str(InstallmentStatus.PAID)),
             None,
         )
         return loan, prochaine
@@ -383,9 +382,9 @@ class LoanUseCases:
         if loan.status == str(LoanStatus.DISBURSED):
             self.loans.changer_statut(loan, str(LoanStatus.REPAYING))
 
-        self.session.flush()
+        self.uow.flush()
         if self.loans.prochaine_echeance(loan_id) is None:
             self.loans.changer_statut(loan, str(LoanStatus.CLOSED))
 
-        self.session.flush()
+        self.uow.flush()
         return loan, echeance

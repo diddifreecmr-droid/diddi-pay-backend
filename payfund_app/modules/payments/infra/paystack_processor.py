@@ -122,9 +122,7 @@ class PaystackPaymentProcessor:
         }
         payload: dict[str, Any] = {
             "email": request.customer_email,
-            "amount": self._to_paystack_amount(
-                request.money.amount, request.money.currency
-            ),
+            "amount": self._to_paystack_amount(request.money.amount, request.money.currency),
             "currency": request.money.currency,
             "reference": reference,
             "metadata": metadata,
@@ -137,7 +135,9 @@ class PaystackPaymentProcessor:
         try:
             response = self._request("POST", "/transaction/initialize", json=payload)
         except (httpx.TimeoutException, httpx.TransportError) as exc:
-            raise ProcessorCallUncertain(reference, "Paystack initialization outcome is unknown") from exc
+            raise ProcessorCallUncertain(
+                reference, "Paystack initialization outcome is unknown"
+            ) from exc
 
         body = self._json(response)
         if response.status_code >= 400 or not body.get("status"):
@@ -170,7 +170,9 @@ class PaystackPaymentProcessor:
         try:
             response = self._request("GET", f"/transaction/verify/{provider_reference}")
         except (httpx.TimeoutException, httpx.TransportError) as exc:
-            raise ProcessorCallUncertain(provider_reference, "Paystack verification is unavailable") from exc
+            raise ProcessorCallUncertain(
+                provider_reference, "Paystack verification is unavailable"
+            ) from exc
         body = self._json(response)
         if response.status_code >= 400 or not body.get("status"):
             return ProviderResult(
@@ -202,9 +204,7 @@ class PaystackPaymentProcessor:
             fee=self._from_paystack_fee(data.get("fees"), data.get("currency")),
         )
 
-    def parse_webhook(
-        self, raw_body: bytes, headers: Mapping[str, str]
-    ) -> ProviderEvent:
+    def parse_webhook(self, raw_body: bytes, headers: Mapping[str, str]) -> ProviderEvent:
         signature = next(
             (value for key, value in headers.items() if key.lower() == "x-paystack-signature"),
             "",
@@ -264,9 +264,7 @@ class PaystackPaymentProcessor:
     def refund_payment(self, request: RefundRequest) -> RefundResult:
         payload = {
             "transaction": request.provider_reference,
-            "amount": self._to_paystack_amount(
-                request.money.amount, request.money.currency
-            ),
+            "amount": self._to_paystack_amount(request.money.amount, request.money.currency),
             "currency": request.money.currency,
             "merchant_note": f"DiddiPay refund {request.refund_id}",
         }
@@ -374,7 +372,11 @@ class PaystackPaymentProcessor:
     def _normalize_status(status: str) -> AttemptStatus:
         if status == "success":
             return AttemptStatus.SUCCEEDED
-        if status in {"failed", "abandoned", "reversed"}:
+        # Ticket 022: "abandoned" means the page is not completed YET (it may still be paid),
+        # not a failure. Reconciliation gives up after the page life (PAYMENT_PAGE_LIFETIME).
+        if status == "abandoned":
+            return AttemptStatus.REQUIRES_ACTION
+        if status in {"failed", "reversed"}:
             return AttemptStatus.FAILED
         if status in {"pending", "ongoing", "processing", "queued"}:
             return AttemptStatus.PROCESSING

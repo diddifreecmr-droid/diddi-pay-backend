@@ -1,0 +1,9 @@
+# Architecture baseline (standard section 9). One line: rule path. Remove a line when fixed.
+application-imports-infra-or-presentation payfund_app/modules/wallet/application/exchange.py
+application-imports-infra-or-presentation payfund_app/modules/wallet/application/ledger.py
+application-imports-infra-or-presentation payfund_app/modules/wallet/application/qr_service.py
+application-imports-infra-or-presentation payfund_app/modules/wallet/application/use_cases.py
+file-over-800-lines payfund_app/modules/wallet/application/use_cases.py
+file-over-800-lines payfund_app/modules/wallet/presentation/routers.py
+settings-read-outside-allowed-layers payfund_app/modules/wallet/application/qr_service.py
+shared-kernel-imports-technology payfund_app/shared_kernel/contracts/identity_provider.py

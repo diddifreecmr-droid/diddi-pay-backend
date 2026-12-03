@@ -75,7 +75,9 @@ def test_aggregates_capture_and_partial_refunds():
 
 
 def test_summary_auth_fails_closed_without_provisioned_client(monkeypatch):
-    monkeypatch.setattr(summary_router, "get_settings", lambda: SimpleNamespace(payment_summary_client_id=""))
+    monkeypatch.setattr(
+        summary_router, "get_settings", lambda: SimpleNamespace(payment_summary_client_id="")
+    )
     with pytest.raises(Unauthenticated):
         summary_router.require_pilotage_service(None, None)
 
@@ -170,9 +172,7 @@ def test_summary_auth_checks_identity_and_scope(monkeypatch):
         )
 
     monkeypatch.setattr(summary_router, "decode_service_token", verify)
-    principal = summary_router.require_pilotage_service(
-        "Bearer token", "pilotage-staging-diddipay"
-    )
+    principal = summary_router.require_pilotage_service("Bearer token", "pilotage-staging-diddipay")
     assert principal.client_id == "pilotage-staging-diddipay"
     assert captured["required_scopes"] == {
         "diddipay:payment-summary:read",
@@ -197,9 +197,7 @@ def test_summary_auth_requires_exact_pilotage_subject(monkeypatch):
         ),
     )
     with pytest.raises(Unauthenticated):
-        summary_router.require_pilotage_service(
-            "Bearer token", "pilotage-staging-diddipay"
-        )
+        summary_router.require_pilotage_service("Bearer token", "pilotage-staging-diddipay")
 
 
 def test_accounting_summary_separates_business_topup_and_payout_flows():

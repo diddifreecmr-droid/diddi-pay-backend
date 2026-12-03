@@ -57,7 +57,7 @@ from payfund_app.modules.payments.presentation.schemas import (
     PayoutWebhookResponse,
     RefundWebhookResponse,
 )
-from payfund_app.shared_kernel.logging import emit
+from payfund_app.shared_kernel.infra.logging import emit
 
 # URL segment -> callback kind. "deposits" is PawaPay's word for a collection callback.
 KIND_SEGMENTS: dict[str, WebhookKind] = {
@@ -67,7 +67,11 @@ KIND_SEGMENTS: dict[str, WebhookKind] = {
     "payouts": WebhookKind.PAYOUT,
 }
 # Historical operation labels in logs.
-_OPERATION = {WebhookKind.PAYMENT: "deposit", WebhookKind.REFUND: "refund", WebhookKind.PAYOUT: "payout"}
+_OPERATION = {
+    WebhookKind.PAYMENT: "deposit",
+    WebhookKind.REFUND: "refund",
+    WebhookKind.PAYOUT: "payout",
+}
 _PROCESSED_EVENT = {
     WebhookKind.PAYMENT: "payment.webhook.processed",
     WebhookKind.REFUND: "refund.webhook.processed",
@@ -133,11 +137,15 @@ def _apply(kind: WebhookKind, processor, raw_body: bytes, headers, session):
             PaymentAccountingService(FinancialLedgerRepository(session)),
         )
         result = use_cases.process(processor, raw_body, headers)
-        return result, PaymentWebhookResponse(
-            status=result.status,
-            event_key=result.event_key,
-            payment_intent_id=result.payment_intent_id,
-        ), {"payment_intent_id": result.payment_intent_id}
+        return (
+            result,
+            PaymentWebhookResponse(
+                status=result.status,
+                event_key=result.event_key,
+                payment_intent_id=result.payment_intent_id,
+            ),
+            {"payment_intent_id": result.payment_intent_id},
+        )
 
     callback_url = getattr(processor, "callback_url", None)
     if kind is WebhookKind.REFUND:
@@ -151,9 +159,13 @@ def _apply(kind: WebhookKind, processor, raw_body: bytes, headers, session):
             PaymentOutboxRepository(session),
         )
         result = use_cases.process(processor, raw_body, headers, callback_url=callback_url)
-        return result, RefundWebhookResponse(
-            status=result.status, event_key=result.event_key, refund_id=result.refund_id
-        ), {"refund_id": result.refund_id}
+        return (
+            result,
+            RefundWebhookResponse(
+                status=result.status, event_key=result.event_key, refund_id=result.refund_id
+            ),
+            {"refund_id": result.refund_id},
+        )
 
     uow = SqlAlchemyUnitOfWork(session)
     payout_use_cases = PayoutUseCases(
@@ -167,9 +179,13 @@ def _apply(kind: WebhookKind, processor, raw_body: bytes, headers, session):
         PayoutRepository(session), ProviderEventRepository(session), uow, payout_use_cases
     )
     result = use_cases.process(processor, raw_body, headers, callback_url=callback_url)
-    return result, PayoutWebhookResponse(
-        status=result.status, event_key=result.event_key, payout_id=result.payout_id
-    ), {"payout_id": result.payout_id}
+    return (
+        result,
+        PayoutWebhookResponse(
+            status=result.status, event_key=result.event_key, payout_id=result.payout_id
+        ),
+        {"payout_id": result.payout_id},
+    )
 
 
 async def _handle(
@@ -216,7 +232,9 @@ async def _handle(
     return response
 
 
-@webhooks_router.post("/{processor_name}/{kind_segment}", response_model=WebhookResponse, **_ROUTE_DOC)
+@webhooks_router.post(
+    "/{processor_name}/{kind_segment}", response_model=WebhookResponse, **_ROUTE_DOC
+)
 async def provider_webhook(
     processor_name: str,
     kind_segment: str,
@@ -253,7 +271,12 @@ def _json_body(example: dict) -> dict:
     openapi_extra=_json_body(
         {
             "event": "charge.success",
-            "data": {"reference": "dpi_example", "amount": 500000, "currency": "XOF", "status": "success"},
+            "data": {
+                "reference": "dpi_example",
+                "amount": 500000,
+                "currency": "XOF",
+                "status": "success",
+            },
         }
     ),
 )

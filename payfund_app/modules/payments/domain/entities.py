@@ -112,7 +112,9 @@ _INTENT_TRANSITIONS: dict[PaymentIntentStatus, frozenset[PaymentIntentStatus]] =
     PaymentIntentStatus.PARTIALLY_REFUNDED: frozenset(
         {PaymentIntentStatus.PARTIALLY_REFUNDED, PaymentIntentStatus.REFUNDED}
     ),
-    PaymentIntentStatus.CANCELLED: frozenset(),
+    # Ticket 226 (human decision 2026-12-03): a provider-confirmed payment made after a
+    # cancel reopens the intent; the money is never left unrecorded.
+    PaymentIntentStatus.CANCELLED: frozenset({PaymentIntentStatus.SUCCEEDED}),
     PaymentIntentStatus.REFUNDED: frozenset(),
 }
 
@@ -144,8 +146,9 @@ _ATTEMPT_TRANSITIONS: dict[AttemptStatus, frozenset[AttemptStatus]] = {
         {AttemptStatus.PROCESSING, AttemptStatus.SUCCEEDED, AttemptStatus.FAILED}
     ),
     AttemptStatus.SUCCEEDED: frozenset(),
-    AttemptStatus.FAILED: frozenset(),
-    AttemptStatus.CANCELLED: frozenset(),
+    # Ticket 022: a provider-confirmed payment after a failure is recorded, never lost.
+    AttemptStatus.FAILED: frozenset({AttemptStatus.SUCCEEDED}),
+    AttemptStatus.CANCELLED: frozenset({AttemptStatus.SUCCEEDED}),  # ticket 226
 }
 
 

@@ -32,21 +32,14 @@ def main():
     }
     checked = []
     for path in (root / "deploy/diddiobserve").glob("*.yml.template"):
-        rendered = re.sub(
-            r"\$\{([A-Z_]+)\}", lambda match: synthetic[match[1]], path.read_text()
-        )
+        rendered = re.sub(r"\$\{([A-Z_]+)\}", lambda match: synthetic[match[1]], path.read_text())
         assert yaml.safe_load(rendered)
         checked.append(path.name)
     manifest = json.loads((root / "deploy/diddiobserve/manifest.v1.json").read_text())
-    assert (
-        manifest["state"] == "inventoried"
-        and not manifest["central_ingestion_verified"]
-    )
+    assert manifest["state"] == "inventoried" and not manifest["central_ingestion_verified"]
     with tempfile.TemporaryDirectory() as temporary:
         env_file = Path(temporary) / "synthetic.env"
-        env_file.write_text(
-            "\n".join(f"{key}={value}" for key, value in synthetic.items())
-        )
+        env_file.write_text("\n".join(f"{key}={value}" for key, value in synthetic.items()))
         # Strip inherited deployment secrets; Compose output stays in memory, never a proof artifact.
         environment = {
             key: value
@@ -104,9 +97,7 @@ def main():
                 "max-file": "5",
             }
         assert (
-            compose["services"]["payment-worker"]["environment"][
-                "OBSERVABILITY_COMPONENT"
-            ]
+            compose["services"]["payment-worker"]["environment"]["OBSERVABILITY_COMPONENT"]
             == "worker"
         )
     result = {

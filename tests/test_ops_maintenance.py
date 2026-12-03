@@ -5,7 +5,7 @@ import uuid
 from payfund_app.core.security import CurrentUser
 from payfund_app.modules.wallet.infra.gateways import GatewayOperation, GatewayStatus
 from payfund_app.modules.wallet.infra.models import Transaction
-from payfund_app.shared_kernel.events.bus import InMemoryEventBus
+from payfund_app.shared_kernel.infra.events.bus import InMemoryEventBus
 from payfund_app.ops.maintenance import (
     backfill_wallet,
     run_housekeeping,
@@ -150,7 +150,10 @@ def test_run_housekeeping_reconciles_then_relays(session, make_user, monkeypatch
     _, account_id = make_user()
     from payfund_app.modules.wallet.application.use_cases import WalletUseCases
     from payfund_app.modules.wallet.domain.money import Money
-    from payfund_app.modules.wallet.infra.repositories import TransactionRepository, OutboxRepository
+    from payfund_app.modules.wallet.infra.repositories import (
+        TransactionRepository,
+        OutboxRepository,
+    )
 
     use_cases = WalletUseCases(session)
     transaction = TransactionRepository(session).create(

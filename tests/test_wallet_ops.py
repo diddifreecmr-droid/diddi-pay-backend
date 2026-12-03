@@ -13,7 +13,7 @@ from payfund_app.modules.wallet.infra.repositories import (
     ReconciliationLogRepository,
     TransactionRepository,
 )
-from payfund_app.shared_kernel.events.bus import InMemoryEventBus, set_bus
+from payfund_app.shared_kernel.infra.events.bus import InMemoryEventBus, set_bus
 
 BASE = "/payfund/v1/wallet"
 
@@ -217,7 +217,7 @@ def test_ops_list_pending_paystack_transactions(client, auth, session, make_user
         money=Money(5000, "XOF"),
         provider_reference="ps-pending-1",
     )
-    completed = TransactionRepository(session).create(
+    TransactionRepository(session).create(
         type_="deposit",
         status="completed",
         origin_module="wallet",

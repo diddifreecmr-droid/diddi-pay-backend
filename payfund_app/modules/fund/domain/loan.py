@@ -43,9 +43,7 @@ class InvalidLoanTerms(ValueError):
     pass
 
 
-def calculer_conditions(
-    *, principal: int, duration_months: int, taux: Decimal
-) -> LoanTerms:
+def calculer_conditions(*, principal: int, duration_months: int, taux: Decimal) -> LoanTerms:
     if principal <= 0:
         raise InvalidLoanTerms("Le capital doit être strictement positif.")
     if duration_months <= 0 or duration_months > MAX_DURATION_MONTHS:
@@ -58,9 +56,7 @@ def calculer_conditions(
     total = (Decimal(principal) * (Decimal(1) + taux / Decimal(100))).quantize(
         Decimal("1"), rounding=ROUND_HALF_UP
     )
-    mensualite = (total / Decimal(duration_months)).quantize(
-        Decimal("1"), rounding=ROUND_HALF_UP
-    )
+    mensualite = (total / Decimal(duration_months)).quantize(Decimal("1"), rounding=ROUND_HALF_UP)
     return LoanTerms(
         principal=principal,
         duration_months=duration_months,
@@ -92,9 +88,7 @@ def construire_echeancier(terms: LoanTerms, *, depart: date) -> list[Installment
     cumul = 0
     for numero in range(1, terms.duration_months + 1):
         derniere = numero == terms.duration_months
-        montant = (
-            terms.total_repayable - cumul if derniere else terms.monthly_installment
-        )
+        montant = terms.total_repayable - cumul if derniere else terms.monthly_installment
         cumul += montant
         echeances.append(
             Installment(

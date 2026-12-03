@@ -33,7 +33,11 @@ class SqlPaymentIntegrityRepository:
             .exists()
         )
         rows = self.session.execute(
-            select(PaymentIntentRecord.id, (~captured).label("missing_capture"), (~notified).label("missing_callback"))
+            select(
+                PaymentIntentRecord.id,
+                (~captured).label("missing_capture"),
+                (~notified).label("missing_callback"),
+            )
             .where(
                 PaymentIntentRecord.status.in_(("succeeded", "partially_refunded", "refunded")),
                 or_(~captured, ~notified),
@@ -41,4 +45,6 @@ class SqlPaymentIntegrityRepository:
             .order_by(PaymentIntentRecord.created_at, PaymentIntentRecord.id)
             .limit(limit)
         )
-        return [PaymentIntegrityGap(row.id, row.missing_capture, row.missing_callback) for row in rows]
+        return [
+            PaymentIntegrityGap(row.id, row.missing_capture, row.missing_callback) for row in rows
+        ]

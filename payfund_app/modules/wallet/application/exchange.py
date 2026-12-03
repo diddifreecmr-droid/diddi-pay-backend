@@ -58,9 +58,7 @@ class ConversionResult:
 
 
 class CurrencyExchange:
-    def __init__(
-        self, session: Session, rates: ForeignExchangeRatePort | None = None
-    ) -> None:
+    def __init__(self, session: Session, rates: ForeignExchangeRatePort | None = None) -> None:
         from payfund_app.modules.wallet.application.ledger import LedgerService
 
         self.session = session

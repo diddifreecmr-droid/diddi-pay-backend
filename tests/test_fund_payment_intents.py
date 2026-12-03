@@ -58,9 +58,7 @@ def signed_event(payment, event_id, **data_overrides):
         "data": data,
     }
     raw = json.dumps(payload, separators=(",", ":")).encode()
-    signature = hmac.new(
-        CALLBACK_SECRET.encode(), raw, hashlib.sha256
-    ).hexdigest()
+    signature = hmac.new(CALLBACK_SECRET.encode(), raw, hashlib.sha256).hexdigest()
     return raw, signature
 
 
@@ -112,12 +110,8 @@ def test_signed_success_event_finalizes_investment_once(
         "X-DiddiPay-Signature": signature,
     }
 
-    first = client.post(
-        f"{BASE}/payments/webhooks/diddipay", content=raw, headers=headers
-    )
-    second = client.post(
-        f"{BASE}/payments/webhooks/diddipay", content=raw, headers=headers
-    )
+    first = client.post(f"{BASE}/payments/webhooks/diddipay", content=raw, headers=headers)
+    second = client.post(f"{BASE}/payments/webhooks/diddipay", content=raw, headers=headers)
 
     assert first.status_code == 200
     assert first.json()["status"] == "processed"
@@ -150,9 +144,7 @@ def test_diddipay_event_rejects_invalid_signature(client, monkeypatch):
     assert response.status_code == 401
 
 
-def test_diddipay_event_rejects_amount_mismatch(
-    client, auth, session, make_user, monkeypatch
-):
+def test_diddipay_event_rejects_amount_mismatch(client, auth, session, make_user, monkeypatch):
     monkeypatch.setenv("DIDDIFUND_DIDDIPAY_CALLBACK_SECRET", CALLBACK_SECRET)
     get_settings.cache_clear()
     owner, _ = make_user()
@@ -186,9 +178,7 @@ def test_openapi_documents_fund_payment_requests(client):
     assert f"{BASE}/payment-orders/{{order_id}}" in paths
     assert callback_path in paths
     create_headers = {item["name"] for item in paths[create_path]["post"]["parameters"]}
-    callback_headers = {
-        item["name"] for item in paths[callback_path]["post"]["parameters"]
-    }
+    callback_headers = {item["name"] for item in paths[callback_path]["post"]["parameters"]}
     assert "Idempotency-Key" in create_headers
     assert {"X-DiddiPay-Signature", "X-DiddiPay-Event-ID"} <= callback_headers
     assert "requestBody" in paths[callback_path]["post"]

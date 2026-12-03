@@ -5,9 +5,6 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from decimal import Decimal
 
-from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
-
 from payfund_app.modules.fund.application.payment_ports import (
     FundPaymentResult,
     PaymentOrchestratorPort,
@@ -19,12 +16,8 @@ from payfund_app.modules.fund.domain.errors import (
     CampaignNotFound,
     CannotInvestInOwnCampaign,
 )
-from payfund_app.modules.fund.infra.repositories import (
-    CampaignRepository,
-    FundPaymentEventInboxRepository,
-    FundPaymentOrderRepository,
-    InvestmentRepository,
-)
+from payfund_app.modules.fund.application.errors import FundPersistenceConflict
+from payfund_app.modules.fund.application.ports import FundUnitOfWorkPort
 from payfund_app.shared_kernel.money_rounding import round_money
 
 
@@ -36,14 +29,22 @@ class FundPaymentOrderView:
 
 class FundPaymentUseCases:
     def __init__(
-        self, session: Session, payments: PaymentOrchestratorPort | None = None
+        self,
+        *,
+        campaigns,
+        investments,
+        orders,
+        inbox,
+        uow: FundUnitOfWorkPort,
+        payments: PaymentOrchestratorPort | None = None,
     ) -> None:
-        self.session = session
+        # Repositories and unit of work are built in infra (fund/infra/factories.py).
         self.payments = payments
-        self.campaigns = CampaignRepository(session)
-        self.investments = InvestmentRepository(session)
-        self.orders = FundPaymentOrderRepository(session)
-        self.inbox = FundPaymentEventInboxRepository(session)
+        self.campaigns = campaigns
+        self.investments = investments
+        self.orders = orders
+        self.inbox = inbox
+        self.uow = uow
 
     def start_investment(
         self,
@@ -112,9 +113,9 @@ class FundPaymentUseCases:
                 currency=campaign.currency,
                 status=payment.status,
             )
-            self.session.commit()
-        except IntegrityError:
-            self.session.rollback()
+            self.uow.commit()
+        except FundPersistenceConflict:
+            self.uow.rollback()
             order = self.orders.by_idempotency(idempotency_key)
             if order is None:
                 raise
@@ -137,31 +138,29 @@ class FundPaymentUseCases:
         )
         return FundPaymentOrderView(order, payment)
 
-    def apply_event(
-        self, *, event_id: uuid.UUID, event_type: str, data: dict
-    ) -> str:
+    def apply_event(self, *, event_id: uuid.UUID, event_type: str, data: dict) -> str:
         if not self.inbox.add_once(event_id=event_id, event_type=event_type, payload=data):
-            self.session.commit()
+            self.uow.commit()
             return "duplicate"
         payment_intent_id = uuid.UUID(data["payment_intent_id"])
         order = self.orders.by_payment_intent(payment_intent_id, for_update=True)
         if order is None:
-            self.session.rollback()
+            self.uow.rollback()
             raise ValueError("PAYMENT_ORDER_NOT_FOUND")
         if data.get("business_reference") != order.business_reference:
-            self.session.rollback()
+            self.uow.rollback()
             raise ValueError("PAYMENT_REFERENCE_MISMATCH")
         if int(data.get("amount", 0)) != order.amount or data.get("currency") != order.currency:
-            self.session.rollback()
+            self.uow.rollback()
             raise ValueError("PAYMENT_AMOUNT_MISMATCH")
         if event_type != "payment.succeeded":
             order.status = str(data.get("status") or order.status)
-            self.session.commit()
+            self.uow.commit()
             return "processed"
         if order.status != "succeeded":
             campaign = self.campaigns.get_for_update(order.campaign_id)
             if campaign is None:
-                self.session.rollback()
+                self.uow.rollback()
                 raise CampaignNotFound()
             self.investments.create(
                 campaign_id=campaign.id,
@@ -172,5 +171,5 @@ class FundPaymentUseCases:
             campaign.raised_amount += Decimal(round_money(order.amount))
             order.status = "succeeded"
             order.completed_at = datetime.now(timezone.utc)
-        self.session.commit()
+        self.uow.commit()
         return "processed"

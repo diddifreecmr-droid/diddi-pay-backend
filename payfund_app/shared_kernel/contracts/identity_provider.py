@@ -36,9 +36,7 @@ class StepUpProofVerifierPort(Protocol):
 
 
 class JwksStepUpProofVerifier:
-    def verify(
-        self, token: str, *, expected_user_id: UUID, expected_purpose: str
-    ) -> StepUpProof:
+    def verify(self, token: str, *, expected_user_id: UUID, expected_purpose: str) -> StepUpProof:
         return decode_step_up_token(
             token,
             expected_user_id=expected_user_id,

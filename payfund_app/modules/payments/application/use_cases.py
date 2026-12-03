@@ -18,6 +18,7 @@ from payfund_app.modules.payments.application.errors import (
 )
 from payfund_app.modules.payments.application.fingerprints import request_fingerprint
 from payfund_app.modules.payments.application.ports import (
+    PaymentOutboxRepositoryPort,
     InitializePaymentRequest,
     PaymentAttemptRepositoryPort,
     PaymentDirection,
@@ -26,6 +27,7 @@ from payfund_app.modules.payments.application.ports import (
     UnitOfWorkPort,
 )
 from payfund_app.modules.payments.application.processor_router import ProcessorRegistry
+from payfund_app.modules.payments.application.success import record_payment_outcome
 from payfund_app.modules.payments.domain import (
     AttemptStatus,
     Money,
@@ -87,11 +89,14 @@ class PaymentUseCases:
         processors: ProcessorRegistry,
         uow: UnitOfWorkPort,
         default_processor: str | None = None,
+        outbox: PaymentOutboxRepositoryPort | None = None,
     ) -> None:
         self.intents = intents
         self.attempts = attempts
         self.processors = processors
         self.uow = uow
+        # Needed by cancel() to tell the module (payment.cancelled), ticket 226.
+        self.outbox = outbox
         # Which processor NEW intents prefer (typically PAYMENT_PROCESSOR_MODE). Distinct from
         # what the registry has *registered* — the registry may hold several processors at once
         # so that reconciliation can still resolve an attempt's own processor after this setting
@@ -139,9 +144,7 @@ class PaymentUseCases:
             # The intent and pending attempt survive a process crash before the network call.
             self.uow.commit()
         except PersistenceConflict:
-            existing = self.intents.get_by_idempotency(
-                command.client_id, command.idempotency_key
-            )
+            existing = self.intents.get_by_idempotency(command.client_id, command.idempotency_key)
             if existing is None:
                 raise
             return self._idempotent_view(existing, fingerprint)
@@ -221,21 +224,39 @@ class PaymentUseCases:
         ]
 
     def cancel(self, client_id: str, intent_id: uuid.UUID) -> PaymentView:
+        """Cancel an unpaid payment, including one whose payment page is open (ticket 226).
+
+        Only while the customer has not acted yet: intent requires_action (or processing with
+        an attempt still waiting) and latest attempt pending / requires_action. If the customer
+        still pays on the provider page, the provider-confirmed success reopens the intent
+        (cancelled -> succeeded) through the normal webhook / reconciliation path.
+        """
+        if self.outbox is None:
+            raise RuntimeError("PaymentUseCases.cancel needs an outbox to notify the module")
         view = self.get(client_id, intent_id)
         attempt = view.attempts[-1] if view.attempts else None
         if (
             intent_id != view.intent.id
             or attempt is None
-            or attempt.status != AttemptStatus.PENDING
-            or attempt.provider_reference is not None
+            or attempt.status not in {AttemptStatus.PENDING, AttemptStatus.REQUIRES_ACTION}
+            or view.intent.status
+            not in {PaymentIntentStatus.REQUIRES_ACTION, PaymentIntentStatus.PROCESSING}
         ):
             raise PaymentOperationConflict(
-                "a payment already sent to a processor cannot be cancelled locally"
+                "only an unpaid payment still waiting for the customer can be cancelled"
             )
+        previous_status = view.intent.status
         attempt.transition_to(AttemptStatus.CANCELLED)
         view.intent.transition_to(PaymentIntentStatus.CANCELLED)
         self.attempts.save(attempt)
         self.intents.save(view.intent)
+        record_payment_outcome(
+            view.intent,
+            attempt,
+            previous_status=previous_status,
+            event_key=f"cancel:{attempt.id}",
+            outbox=self.outbox,
+        )
         self.uow.commit()
         return PaymentView(view.intent, view.attempts)
 

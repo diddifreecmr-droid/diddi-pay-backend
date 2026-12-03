@@ -47,9 +47,7 @@ def comptes(session, make_user, fund_account):
 def test_un_utilisateur_peut_avoir_un_compte_par_devise(session, comptes):
     """L'unicité porte désormais sur (user_id, currency), plus sur user_id seul."""
     user_id, _, _ = comptes
-    comptes_du_user = list(
-        session.scalars(select(Account).where(Account.user_id == user_id))
-    )
+    comptes_du_user = list(session.scalars(select(Account).where(Account.user_id == user_id)))
     assert {c.currency for c in comptes_du_user} == {"XOF", "EUR"}
 
 
@@ -88,15 +86,13 @@ def test_conversion_produit_deux_transactions_chacune_equilibree(session, compte
         (resultat.conversion.target_transaction_id, "EUR"),
     ):
         entries = list(
-            session.scalars(
-                select(LedgerEntry).where(LedgerEntry.transaction_id == transaction_id)
-            )
+            session.scalars(select(LedgerEntry).where(LedgerEntry.transaction_id == transaction_id))
         )
         assert len(entries) == 2
         assert {e.currency for e in entries} == {devise_attendue}
-        assert sum(
-            int(e.amount) if e.direction == "credit" else -int(e.amount) for e in entries
-        ) == 0
+        assert (
+            sum(int(e.amount) if e.direction == "credit" else -int(e.amount) for e in entries) == 0
+        )
 
 
 def test_position_de_change_porte_l_exposition(session, comptes, taux):

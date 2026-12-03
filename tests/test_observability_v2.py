@@ -17,7 +17,7 @@ from payfund_app.core.config import Settings, get_settings
 from payfund_app.core.observability import otlp_logging
 from payfund_app.core.observability.metrics import TELEMETRY_DROPPED
 from payfund_app.core.observability.tracing import otlp_endpoint
-from payfund_app.shared_kernel.logging import configure_logging, emit, logger
+from payfund_app.shared_kernel.infra.logging import configure_logging, emit, logger
 
 
 def test_standard_settings_and_legacy_precedence(monkeypatch):
@@ -26,9 +26,7 @@ def test_standard_settings_and_legacy_precedence(monkeypatch):
     monkeypatch.setenv("DEPLOYMENT_ID", "diddipay-staging")
     monkeypatch.setenv("METRICS_TOKEN", "a" * 32)
     monkeypatch.setenv("METRICS_BEARER_TOKEN", "b" * 32)
-    monkeypatch.setenv(
-        "OTEL_EXPORTER_OTLP_ENDPOINT", "https://collector.invalid/otlp/diddipay"
-    )
+    monkeypatch.setenv("OTEL_EXPORTER_OTLP_ENDPOINT", "https://collector.invalid/otlp/diddipay")
     s = Settings(_env_file=None)
     assert s.observability_environment == "staging"
     assert s.observability_deployment_id == "diddipay-staging"
@@ -52,9 +50,7 @@ def test_real_logger_after_uvicorn_configuration_once(monkeypatch, component):
 
     monkeypatch.setattr(otlp_logging, "LogExporter", lambda **kwargs: Memory())
     monkeypatch.setenv("OTEL_LOGS_ENABLED", "true")
-    monkeypatch.setenv(
-        "OTEL_EXPORTER_OTLP_LOGS_ENDPOINT", "https://collector.invalid/v1/logs"
-    )
+    monkeypatch.setenv("OTEL_EXPORTER_OTLP_LOGS_ENDPOINT", "https://collector.invalid/v1/logs")
     monkeypatch.setenv("OBSERVABILITY_COMPONENT", component)
     get_settings.cache_clear()
     dictConfig(LOGGING_CONFIG)
@@ -110,13 +106,9 @@ def test_real_protobuf_post_exact_path_and_failure_recovery(monkeypatch):
         configure_logging()
         before = TELEMETRY_DROPPED.labels("logs", "export_failed")._value.get()
         emit("info", "wire.failed")
-        h = next(
-            h for h in logger.handlers if isinstance(h, otlp_logging.OTLPJsonHandler)
-        )
+        h = next(h for h in logger.handlers if isinstance(h, otlp_logging.OTLPJsonHandler))
         h.provider.force_flush()
-        assert (
-            TELEMETRY_DROPPED.labels("logs", "export_failed")._value.get() == before + 1
-        )
+        assert TELEMETRY_DROPPED.labels("logs", "export_failed")._value.get() == before + 1
         emit("info", "wire.synthetic")
         h.provider.force_flush()
         assert len(requests) == 2
@@ -144,8 +136,7 @@ def test_log_export_failure_counted():
     metric = TELEMETRY_DROPPED.labels("logs", "export_failed")
     before = metric._value.get()
     assert (
-        otlp_logging.CountingLogExporter(Broken()).export([1, 2])
-        == LogRecordExportResult.FAILURE
+        otlp_logging.CountingLogExporter(Broken()).export([1, 2]) == LogRecordExportResult.FAILURE
     )
     assert metric._value.get() == before + 2
 
@@ -178,9 +169,7 @@ def test_logs_queue_and_shutdown_bounded(monkeypatch):
 
     monkeypatch.setattr(otlp_logging, "LogExporter", lambda **kwargs: Blocked())
     monkeypatch.setenv("OTEL_LOGS_ENABLED", "true")
-    monkeypatch.setenv(
-        "OTEL_EXPORTER_OTLP_LOGS_ENDPOINT", "https://collector.invalid/v1/logs"
-    )
+    monkeypatch.setenv("OTEL_EXPORTER_OTLP_LOGS_ENDPOINT", "https://collector.invalid/v1/logs")
     get_settings.cache_clear()
     configure_logging()
     h = next(h for h in logger.handlers if isinstance(h, otlp_logging.OTLPJsonHandler))

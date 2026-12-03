@@ -9,6 +9,7 @@ import time
 from email.utils import parsedate_to_datetime
 from urllib.parse import urlparse
 
+import httpx
 from fastapi import FastAPI
 from opentelemetry import trace
 from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
@@ -62,9 +63,7 @@ class RateLimitedOTLPExporter(OTLPSpanExporter):
                 result.ParseFromString(response.content)
                 rejected = result.partial_success.rejected_spans
                 if rejected > 0:
-                    TELEMETRY_DROPPED.labels("traces", "collector_rejected").inc(
-                        rejected
-                    )
+                    TELEMETRY_DROPPED.labels("traces", "collector_rejected").inc(rejected)
             except Exception:  # noqa: BLE001 - malformed telemetry response cannot affect business
                 TELEMETRY_DROPPED.labels("traces", "invalid_response").inc()
         return response
@@ -147,31 +146,19 @@ def otlp_endpoint(settings):
     specific = settings.tracing_otlp_traces_endpoint or os.getenv(
         "OTEL_EXPORTER_OTLP_TRACES_ENDPOINT", ""
     )
-    generic = settings.tracing_otlp_endpoint or os.getenv(
-        "OTEL_EXPORTER_OTLP_ENDPOINT", ""
-    )
+    generic = settings.tracing_otlp_endpoint or os.getenv("OTEL_EXPORTER_OTLP_ENDPOINT", "")
     if not specific and not generic:
         return ""
     endpoint = specific or (generic.rstrip("/") + "/v1/traces" if generic else "")
     parsed = urlparse(endpoint)
-    if (
-        not parsed.hostname
-        or parsed.username
-        or parsed.password
-        or parsed.query
-        or parsed.fragment
-    ):
-        raise ValueError(
-            "OTLP endpoint must be configured without credentials or query"
-        )
+    if not parsed.hostname or parsed.username or parsed.password or parsed.query or parsed.fragment:
+        raise ValueError("OTLP endpoint must be configured without credentials or query")
     if parsed.scheme != "https" and not (
         parsed.scheme == "http"
         and settings.tracing_allow_insecure_local
         and settings.observability_environment != "production"
     ):
-        raise ValueError(
-            "OTLP requires HTTPS or an explicitly isolated local transport"
-        )
+        raise ValueError("OTLP requires HTTPS or an explicitly isolated local transport")
     if not specific and generic.rstrip("/").endswith("/v1/traces"):
         raise ValueError("Use TRACING_OTLP_TRACES_ENDPOINT for a signal-specific URL")
     return endpoint
@@ -214,15 +201,58 @@ def _httpx_request_hook(span, request) -> None:
     span.set_attribute("http.url", safe_url)
 
 
+def _propagate_to(url) -> bool:
+    """Decision D9: send the correlation ids to every host for now, outside services
+    included. A later allow-list of internal DIDDI hosts goes here, in this one place."""
+    return True
+
+
+def add_request_id_header(request) -> None:
+    """P4: put the bound request id on an outgoing call, unless the caller set one."""
+    request_id = get_request_id()
+    if request_id and "x-request-id" not in request.headers and _propagate_to(request.url):
+        request.headers["X-Request-ID"] = request_id
+
+
+async def _async_add_request_id_header(request) -> None:
+    add_request_id_header(request)
+
+
+def install_request_id_propagation() -> None:
+    """P4, ticket 176: every httpx client sends X-Request-ID, tracing on or off.
+
+    Adds an httpx request event hook to every Client / AsyncClient when it is created
+    (plain clients, injected clients and httpx.post alike). traceparent is added by the
+    httpx instrumentation when tracing is on. Idempotent.
+    """
+    for client_class, hook in (
+        (httpx.Client, add_request_id_header),
+        (httpx.AsyncClient, _async_add_request_id_header),
+    ):
+        if getattr(client_class, "_diddi_request_id_hook", False):
+            continue
+        original_init = client_class.__init__
+
+        def __init__(self, *args, _original=original_init, _hook=hook, **kwargs):
+            _original(self, *args, **kwargs)
+            hooks = self.event_hooks
+            if _hook not in hooks["request"]:
+                hooks["request"] = [_hook, *hooks["request"]]
+                self.event_hooks = hooks
+
+        client_class.__init__ = __init__
+        client_class._diddi_request_id_hook = True
+
+
 def configure_tracing(
     app: FastAPI | None = None, *, exporter: SpanExporter | None = None
 ) -> TracerProvider | None:
     """Instrument inbound and outbound HTTP when tracing is enabled."""
 
+    # The request id travels on outgoing calls even when tracing is off (ticket 176).
+    install_request_id_propagation()
     settings = get_settings()
-    if not settings.tracing_enabled or (
-        exporter is None and not otlp_endpoint(settings)
-    ):
+    if not settings.tracing_enabled or (exporter is None and not otlp_endpoint(settings)):
         return None
 
     provider = TracerProvider(

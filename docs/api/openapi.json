@@ -2140,6 +2140,18 @@
             ],
             "title": "Failure Message"
           },
+          "failure_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Stable reason when failed: insufficient_funds, cancelled_by_user, operator_refused, expired, invalid_phone, network_unavailable, processor_error, unknown. Treat any other value as unknown.",
+            "title": "Failure Reason"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -2337,6 +2349,18 @@
               }
             ],
             "title": "Failure Message"
+          },
+          "failure_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Stable reason when failed: insufficient_funds, cancelled_by_user, operator_refused, expired, invalid_phone, network_unavailable, processor_error, unknown. Treat any other value as unknown.",
+            "title": "Failure Reason"
           },
           "id": {
             "format": "uuid",
@@ -2606,6 +2630,18 @@
               }
             ],
             "title": "Failure Code"
+          },
+          "failure_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Stable reason when failed: insufficient_funds, cancelled_by_user, operator_refused, expired, invalid_phone, network_unavailable, processor_error, unknown. Treat any other value as unknown.",
+            "title": "Failure Reason"
           },
           "id": {
             "format": "uuid",

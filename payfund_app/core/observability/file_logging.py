@@ -29,10 +29,7 @@ class _File:
                         last = tail.rfind(b"\n")
                         previous.truncate(start + last + 1 if last >= 0 else 0)
                         TELEMETRY_DROPPED.labels("logs", "file_incomplete_line").inc()
-        if (
-            os.path.exists(self.path)
-            and os.path.getsize(self.path) + len(encoded) > self.max_bytes
-        ):
+        if os.path.exists(self.path) and os.path.getsize(self.path) + len(encoded) > self.max_bytes:
             for index in range(self.backups, 0, -1):
                 source = self.path if index == 1 else f"{self.path}.{index - 1}"
                 if os.path.exists(source):
@@ -60,9 +57,7 @@ class BoundedFileHandler(logging.Handler):
         self.stopping = threading.Event()
         self._sink = _File(self.path, max_bytes, backups)
         self._lease = None
-        self.thread = threading.Thread(
-            target=self._run, name="diddi-json-writer", daemon=True
-        )
+        self.thread = threading.Thread(target=self._run, name="diddi-json-writer", daemon=True)
         self.thread.start()
 
     def emit(self, record):

@@ -86,6 +86,4 @@ def assert_balanced(lines: list[PostingLine]) -> None:
         total += line.money.amount if line.direction is Direction.CREDIT else -line.money.amount
 
     if total != 0:
-        raise UnbalancedLedgerError(
-            f"Écritures déséquilibrées : somme = {total}, attendu 0."
-        )
+        raise UnbalancedLedgerError(f"Écritures déséquilibrées : somme = {total}, attendu 0.")

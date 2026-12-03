@@ -41,7 +41,7 @@ from payfund_app.core.observability.tracing import (
     otlp_endpoint,
 )
 from payfund_app.core.observability.worker import worker_cycle
-from payfund_app.shared_kernel.logging import (
+from payfund_app.shared_kernel.infra.logging import (
     JsonFormatter,
     build_log_payload,
     emit,
@@ -52,9 +52,7 @@ from payfund_app.shared_kernel.logging import (
 def test_identity_and_log_bounds(monkeypatch):
     monkeypatch.setenv("OBSERVABILITY_ENVIRONMENT", "test")
     get_settings.cache_clear()
-    payload = build_log_payload(
-        "warning", "validation.event", {"many": ["é" * 2000] * 100}
-    )
+    payload = build_log_payload("warning", "validation.event", {"many": ["é" * 2000] * 100})
     encoded = serialize_payload(payload)
     actual = json.loads(encoded)
     assert len(encoded.encode()) <= 65536
@@ -169,9 +167,7 @@ def test_auth_missing_config_closed_and_alias(monkeypatch):
     assert get_request_id() is None
 
 
-@pytest.mark.parametrize(
-    "status,code", [("ready", 200), ("degraded", 200), ("unavailable", 503)]
-)
+@pytest.mark.parametrize("status,code", [("ready", 200), ("degraded", 200), ("unavailable", 503)])
 def test_health_semantics(monkeypatch, status, code):
     from payfund_app.main import app
 
@@ -250,9 +246,7 @@ def test_span_sanitizing_and_bounded_queue():
     assert entered.wait(1)
     for i in range(2200):
         with tracer.start_as_current_span("token=synthetic-secret") as span:
-            span.set_attribute(
-                "url.full", "https://example.test?token=synthetic-secret"
-            )
+            span.set_attribute("url.full", "https://example.test?token=synthetic-secret")
             span.set_attribute("http.route", "/safe/{id}")
             span.record_exception(ValueError("synthetic-secret"))
             span.set_status(trace.Status(trace.StatusCode.ERROR, "synthetic-secret"))
@@ -303,15 +297,10 @@ def test_worker_heartbeat_only_after_success():
     with worker_cycle():
         pass
     labels = {"worker_type": "payment"}
-    before = REGISTRY.get_sample_value(
-        "diddi_worker_heartbeat_timestamp_seconds", labels
-    )
+    before = REGISTRY.get_sample_value("diddi_worker_heartbeat_timestamp_seconds", labels)
     with pytest.raises(RuntimeError), worker_cycle():
         raise RuntimeError("blocked/failed")
-    assert (
-        REGISTRY.get_sample_value("diddi_worker_heartbeat_timestamp_seconds", labels)
-        == before
-    )
+    assert REGISTRY.get_sample_value("diddi_worker_heartbeat_timestamp_seconds", labels) == before
 
 
 def test_two_http_services_parentage_logs_and_context_cleanup():
@@ -443,12 +432,8 @@ def test_durable_outbox_context_retry_preserves_business_payload(session, monkey
     assert json.loads(requests[0].content)["data"] == payload
     assert requests[0].headers["x-request-id"] == "durable-request"
     assert requests[0].headers["traceparent"] != requests[1].headers["traceparent"]
-    attempts = [
-        s for s in exporter.get_finished_spans() if s.kind == trace.SpanKind.CONSUMER
-    ]
-    assert len(attempts) == 2 and all(
-        s.links[0].context.trace_id == origin_trace for s in attempts
-    )
+    attempts = [s for s in exporter.get_finished_spans() if s.kind == trace.SpanKind.CONSUMER]
+    assert len(attempts) == 2 and all(s.links[0].context.trace_id == origin_trace for s in attempts)
     assert get_request_id() is None
     provider.shutdown()
 
@@ -548,15 +533,10 @@ def test_stream_duration_includes_body_completion(monkeypatch):
 
     labels = {"method": "GET", "route": "/synthetic-stream"}
     before = (
-        REGISTRY.get_sample_value(
-            "diddi_http_server_request_duration_seconds_sum", labels
-        )
-        or 0
+        REGISTRY.get_sample_value("diddi_http_server_request_duration_seconds_sum", labels) or 0
     )
     asyncio.run(ObservabilityMiddleware(app)(scope, receive, send))
-    after = REGISTRY.get_sample_value(
-        "diddi_http_server_request_duration_seconds_sum", labels
-    )
+    after = REGISTRY.get_sample_value("diddi_http_server_request_duration_seconds_sum", labels)
     assert after - before >= 0.04
     assert get_request_id() is None
 
@@ -603,10 +583,7 @@ def test_worker_scrape_fails_closed(monkeypatch):
             assert client.get(url).status_code == 503
             monkeypatch.setattr(settings, "metrics_token", "synthetic-token-" * 3)
             assert client.get(url).status_code == 401
-            assert (
-                client.get(url, headers={"Authorization": "Bearer wrong"}).status_code
-                == 401
-            )
+            assert client.get(url, headers={"Authorization": "Bearer wrong"}).status_code == 401
             response = client.get(
                 url, headers={"Authorization": "Bearer " + settings.metrics_token}
             )

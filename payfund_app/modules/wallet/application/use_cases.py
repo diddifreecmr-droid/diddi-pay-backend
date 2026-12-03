@@ -77,7 +77,7 @@ from payfund_app.modules.wallet.infra.repositories import (
     TransactionRepository,
     UserPhoneRepository,
 )
-from payfund_app.shared_kernel.events.bus import EventBusPort
+from payfund_app.shared_kernel.events.contracts import EventBusPort
 from payfund_app.shared_kernel.events.types import PAYMENT_COMPLETED, Event
 
 
@@ -443,9 +443,7 @@ class WalletUseCases:
         existing = self.transactions.get_by_idempotency_key(idempotency_key)
         if existing is not None:
             source_entry = self.ledger_repo.entry_for_account(existing.id, source.id)
-            destination_entry = self.ledger_repo.entry_for_account(
-                existing.id, destination.id
-            )
+            destination_entry = self.ledger_repo.entry_for_account(existing.id, destination.id)
             if (
                 existing.type != str(TransactionType.P2P_TRANSFER)
                 or source_entry is None

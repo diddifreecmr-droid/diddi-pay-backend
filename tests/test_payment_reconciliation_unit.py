@@ -50,20 +50,36 @@ class MemoryEvents:
 
 class Processor:
     def verify_payment(self, reference):
-        return ProviderResult(reference, AttemptStatus.SUCCEEDED, "success", amount=5000, currency="XOF", fee=100)
+        return ProviderResult(
+            reference, AttemptStatus.SUCCEEDED, "success", amount=5000, currency="XOF", fee=100
+        )
 
 
 def test_fallback_emits_exactly_one_capture_and_module_event():
     intent = PaymentIntent("diddigo", "ride:123", Money(5000), str(uuid4()), "a" * 64)
-    attempt = PaymentAttempt(intent.id, "paystack", intent.money, 1, status=AttemptStatus.UNKNOWN,
-                             provider_reference="dpi_test", updated_at=datetime.now(UTC) - timedelta(minutes=10))
+    attempt = PaymentAttempt(
+        intent.id,
+        "paystack",
+        intent.money,
+        1,
+        status=AttemptStatus.UNKNOWN,
+        provider_reference="dpi_test",
+        updated_at=datetime.now(UTC) - timedelta(minutes=10),
+    )
     intents, attempts = MemoryIntents(intent), MemoryAttempts(attempt)
     outbox_events, captures = [], []
     outbox = SimpleNamespace(enqueue=lambda **kwargs: outbox_events.append(kwargs))
-    accounting = SimpleNamespace(record_capture=lambda *args, **kwargs: captures.append((args, kwargs)))
+    accounting = SimpleNamespace(
+        record_capture=lambda *args, **kwargs: captures.append((args, kwargs))
+    )
     use_cases = PaymentReconciliationUseCases(
-        intents, attempts, MemoryEvents(), SimpleNamespace(get=lambda _: Processor()),
-        SimpleNamespace(commit=lambda: None), outbox, accounting,
+        intents,
+        attempts,
+        MemoryEvents(),
+        SimpleNamespace(get=lambda _: Processor()),
+        SimpleNamespace(commit=lambda: None),
+        outbox,
+        accounting,
     )
     assert use_cases.run(minimum_age_seconds=0).succeeded == 1
     assert use_cases.run(minimum_age_seconds=0).scanned == 0

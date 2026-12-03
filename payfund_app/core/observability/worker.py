@@ -3,6 +3,7 @@
 import hmac
 import threading
 import time
+import uuid
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
@@ -12,6 +13,7 @@ from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from sqlalchemy import text
 
 from payfund_app.core.config import get_settings
+from payfund_app.core.observability.context import bind_request_id, reset_request_id
 from payfund_app.core.observability.metrics import (
     HEARTBEAT,
     JOB_DURATION,
@@ -65,6 +67,10 @@ def start_metrics_server():
 def worker_cycle(job_type="payment_maintenance"):
     started = time.perf_counter()
     outcome = "success"
+    # P5 (ticket 176): every run gets its own execution id, used as request_id on its log
+    # lines and outgoing calls. A delivered event still restores its own origin request id
+    # around its delivery (processing_context), then this one comes back.
+    token = bind_request_id(f"worker-{uuid.uuid4().hex}")
     try:
         with trace.get_tracer("diddipay.worker").start_as_current_span(
             "worker.cycle", context=Context(), record_exception=False
@@ -74,6 +80,7 @@ def worker_cycle(job_type="payment_maintenance"):
         outcome = "error"
         raise
     finally:
+        reset_request_id(token)
         JOBS.labels(job_type, outcome).inc()
         JOB_DURATION.labels(job_type).observe(time.perf_counter() - started)
         if outcome == "success":

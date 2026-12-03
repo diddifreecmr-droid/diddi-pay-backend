@@ -20,7 +20,7 @@ from payfund_app.modules.wallet.infra.repositories import (
     AccountRepository,
     UserPhoneRepository,
 )
-from payfund_app.shared_kernel.events.bus import EventBusPort
+from payfund_app.shared_kernel.events.contracts import EventBusPort
 from payfund_app.shared_kernel.events.types import (
     USER_REGISTERED,
     USER_SUSPENDED,

@@ -14,9 +14,13 @@ from fastapi import APIRouter, Header, Query, Request
 
 from payfund_app.core.config import get_settings
 from payfund_app.core.errors import Conflict, NotFound, Unauthenticated
-from payfund_app.modules.fund.application.payment_use_cases import FundPaymentUseCases
 from payfund_app.modules.fund.application.use_cases import FundUseCases, LoanUseCases
 from payfund_app.modules.fund.infra.callback_security import verify_diddipay_signature
+from payfund_app.modules.fund.infra.factories import (
+    fund_payment_use_cases,
+    fund_use_cases,
+    loan_use_cases,
+)
 from payfund_app.modules.fund.infra.payment_orchestrator import InProcessPaymentOrchestrator
 from payfund_app.modules.fund.infra.scoring import get_scoring
 from payfund_app.modules.fund.infra.wallet_client import get_wallet_service
@@ -57,7 +61,7 @@ router = APIRouter(prefix="/fund", tags=["fund"])
 
 
 def _use_cases(session) -> FundUseCases:
-    return FundUseCases(session, wallet=get_wallet_service(session))
+    return fund_use_cases(session, wallet=get_wallet_service(session))
 
 
 @router.post("/campaigns", response_model=CreateCampaignResponse, status_code=201)
@@ -121,8 +125,7 @@ def get_campaign(
         created_at=campaign.created_at,
         closed_at=campaign.closed_at,
         latest_investments=[
-            InvestmentSummary(amount=int(i.amount), created_at=i.created_at)
-            for i in investments
+            InvestmentSummary(amount=int(i.amount), created_at=i.created_at) for i in investments
         ],
     )
 
@@ -185,7 +188,7 @@ def start_external_investment(
     idempotency_key: IdempotencyKeyDep,
 ) -> FundPaymentOrderResponse:
     try:
-        view = FundPaymentUseCases(
+        view = fund_payment_use_cases(
             session, InProcessPaymentOrchestrator(session)
         ).start_investment(
             campaign_id=campaign_id,
@@ -208,13 +211,11 @@ def get_payment_order(
     order_id: uuid.UUID, user: CurrentUserDep, session: SessionDep
 ) -> FundPaymentOrderResponse:
     try:
-        view = FundPaymentUseCases(
-            session, InProcessPaymentOrchestrator(session)
-        ).get_order(order_id, user.user_id)
+        view = fund_payment_use_cases(session, InProcessPaymentOrchestrator(session)).get_order(
+            order_id, user.user_id
+        )
     except LookupError as exc:
-        raise NotFound(
-            "Ordre de paiement introuvable.", code="PAYMENT_ORDER_NOT_FOUND"
-        ) from exc
+        raise NotFound("Ordre de paiement introuvable.", code="PAYMENT_ORDER_NOT_FOUND") from exc
     return _payment_response(view)
 
 
@@ -237,7 +238,7 @@ async def diddipay_event(
     if event_header != str(payload.id):
         raise Unauthenticated("Identifiant callback DiddiPay invalide.")
     try:
-        status = FundPaymentUseCases(session).apply_event(
+        status = fund_payment_use_cases(session).apply_event(
             event_id=payload.id, event_type=payload.type, data=payload.data
         )
     except ValueError as exc:
@@ -246,9 +247,7 @@ async def diddipay_event(
 
 
 def _loans(session) -> LoanUseCases:
-    return LoanUseCases(
-        session, wallet=get_wallet_service(session), scoring=get_scoring()
-    )
+    return loan_use_cases(session, wallet=get_wallet_service(session), scoring=get_scoring())
 
 
 def _installment(echeance) -> InstallmentItem:
@@ -356,9 +355,7 @@ def get_loan(loan_id: uuid.UUID, user: CurrentUserDep, session: SessionDep) -> L
 
 
 @router.get("/loans/{loan_id}/schedule", response_model=ScheduleResponse)
-def get_schedule(
-    loan_id: uuid.UUID, user: CurrentUserDep, session: SessionDep
-) -> ScheduleResponse:
+def get_schedule(loan_id: uuid.UUID, user: CurrentUserDep, session: SessionDep) -> ScheduleResponse:
     echeances = _loans(session).echeancier(loan_id, user_id=user.user_id)
     return ScheduleResponse(data=[_installment(e) for e in echeances])
 

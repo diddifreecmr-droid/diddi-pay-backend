@@ -47,6 +47,4 @@ def get_step_up_proof_verifier() -> StepUpProofVerifierPort:
 SessionDep = Annotated[Session, Depends(get_session)]
 CurrentUserDep = Annotated[CurrentUser, Depends(get_current_user)]
 IdempotencyKeyDep = Annotated[str, Depends(get_idempotency_key)]
-StepUpProofVerifierDep = Annotated[
-    StepUpProofVerifierPort, Depends(get_step_up_proof_verifier)
-]
+StepUpProofVerifierDep = Annotated[StepUpProofVerifierPort, Depends(get_step_up_proof_verifier)]

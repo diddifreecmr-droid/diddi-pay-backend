@@ -25,9 +25,7 @@ def _enable_metrics(monkeypatch) -> None:
 def test_payment_lifecycle_metrics_are_exported(monkeypatch) -> None:
     _enable_metrics(monkeypatch)
 
-    observe_payment_intent_created(
-        processor="paystack", status="requires_action", currency="XOF"
-    )
+    observe_payment_intent_created(processor="paystack", status="requires_action", currency="XOF")
     observe_provider_call(
         provider="paystack",
         operation="initialize",
@@ -39,9 +37,7 @@ def test_payment_lifecycle_metrics_are_exported(monkeypatch) -> None:
         provider="paystack", succeeded=2, failed=1, pending=3, mismatched=1
     )
     observe_delivery_summary(delivered=4, retried=2, unavailable=1)
-    set_outbox_status_counts(
-        {"pending": 5, "delivering": 1, "delivered": 9, "dead_letter": 2}
-    )
+    set_outbox_status_counts({"pending": 5, "delivering": 1, "delivered": 9, "dead_letter": 2})
     metrics = generate_latest().decode()
     get_settings.cache_clear()
 

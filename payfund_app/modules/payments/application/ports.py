@@ -112,6 +112,9 @@ class ProviderEvent:
     currency: str | None = None
     fee: int | None = None
     sanitized_payload: Mapping[str, Any] = field(default_factory=dict)
+    # Provider's own failure code / text when status is FAILED (ticket 228).
+    failure_code: str | None = None
+    failure_message: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -387,7 +390,13 @@ class PaymentEventSenderPort(Protocol):
         event_type: str,
         occurred_at: datetime,
         payload: Mapping[str, Any],
-    ) -> None: ...
+        telemetry_context: Mapping[str, Any] | None = None,
+        attempt: int = 1,
+    ) -> None:
+        """Deliver one event. `telemetry_context` is the correlation captured when the
+        event was created (request_id, traceparent); the adapter restores it around the
+        call so the delivery is linked to the original request."""
+        ...
 
     def mark(
         self,

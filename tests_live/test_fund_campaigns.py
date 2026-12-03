@@ -38,15 +38,22 @@ def test_create_campaign_rejects_non_positive_goal(api: httpx.Client, headers_a:
     assert resp.status_code == 422, resp.text
 
 
-def test_list_campaigns_shape(api: httpx.Client, headers_a: dict, campaign_owned_by_a: dict) -> None:
+def test_list_campaigns_shape(
+    api: httpx.Client, headers_a: dict, campaign_owned_by_a: dict
+) -> None:
     resp = api.get("/fund/campaigns", headers=headers_a, params={"page": 1, "page_size": 10})
     assert resp.status_code == 200, resp.text
     body = resp.json()
     assert "data" in body and "pagination" in body
-    assert any(c["id"] == campaign_owned_by_a["campaign_id"] for c in body["data"]) or body["pagination"]["total_pages"] > 1
+    assert (
+        any(c["id"] == campaign_owned_by_a["campaign_id"] for c in body["data"])
+        or body["pagination"]["total_pages"] > 1
+    )
 
 
-def test_get_campaign_detail(api: httpx.Client, headers_a: dict, campaign_owned_by_a: dict, user_a) -> None:
+def test_get_campaign_detail(
+    api: httpx.Client, headers_a: dict, campaign_owned_by_a: dict, user_a
+) -> None:
     resp = api.get(f"/fund/campaigns/{campaign_owned_by_a['campaign_id']}", headers=headers_a)
     assert resp.status_code == 200, resp.text
     body = resp.json()

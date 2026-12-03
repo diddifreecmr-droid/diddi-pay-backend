@@ -35,12 +35,8 @@ def check_dependencies() -> str:
         return "unavailable"
     try:
         with _engine().connect() as connection:
-            connection.execute(
-                text("SELECT telemetry_context FROM wallet.outbox_events LIMIT 1")
-            )
-            connection.execute(
-                text("SELECT telemetry_context FROM payments.outbox_events LIMIT 1")
-            )
+            connection.execute(text("SELECT telemetry_context FROM wallet.outbox_events LIMIT 1"))
+            connection.execute(text("SELECT telemetry_context FROM payments.outbox_events LIMIT 1"))
     except Exception:  # noqa: BLE001 - isolate telemetry/probe failure
         return "unavailable"
     try:
@@ -50,11 +46,7 @@ def check_dependencies() -> str:
             client.ping()
     except Exception:  # noqa: BLE001 - isolate telemetry/probe failure
         # Redis is critical for stream publication; callbacks can continue without it.
-        return (
-            "unavailable"
-            if settings.payment_event_transport == "redis_stream"
-            else "degraded"
-        )
+        return "unavailable" if settings.payment_event_transport == "redis_stream" else "degraded"
     return "ready"
 
 
@@ -74,8 +66,6 @@ async def readiness() -> str:
             threading.Thread(target=run, daemon=True).start()
         current = _inflight
     try:
-        return await asyncio.wait_for(
-            asyncio.shield(asyncio.wrap_future(current)), timeout=2.8
-        )
+        return await asyncio.wait_for(asyncio.shield(asyncio.wrap_future(current)), timeout=2.8)
     except TimeoutError:
         return "unavailable"

@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
+from payfund_app.modules.payments.domain.failure_reasons import failure_reason
 from payfund_app.modules.payments.application.errors import (
     IdempotencyConflict,
     PaymentNotFound,
@@ -138,9 +139,7 @@ class PayoutUseCases:
             # Persist the idempotency barrier before the external call.
             self.uow.commit()
         except PersistenceConflict:
-            existing = self.payouts.get_by_idempotency(
-                command.client_id, command.idempotency_key
-            )
+            existing = self.payouts.get_by_idempotency(command.client_id, command.idempotency_key)
             if existing is None:
                 raise
             return self._idempotent_view(existing, fingerprint)
@@ -228,6 +227,9 @@ class PayoutUseCases:
                 "amount": payout.money.amount,
                 "currency": payout.money.currency,
                 "status": str(payout.status),
+                "failure_reason": failure_reason(
+                    payout.status, payout.failure_code, payout.provider_status
+                ),
                 "metadata": payout.metadata,
             },
         )
@@ -236,9 +238,7 @@ class PayoutUseCases:
         self, *, minimum_age_seconds: int = 300, limit: int = 100
     ) -> PayoutReconciliationSummary:
         cutoff = datetime.now(UTC) - timedelta(seconds=minimum_age_seconds)
-        candidates = self.payouts.pending_for_reconciliation(
-            older_than=cutoff, limit=limit
-        )
+        candidates = self.payouts.pending_for_reconciliation(older_than=cutoff, limit=limit)
         succeeded = failed = pending = 0
         for payout in candidates:
             try:

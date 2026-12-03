@@ -1,4 +1,4 @@
-"""Journal des r\xE9conciliations provider.
+"""Journal des r\xe9conciliations provider.
 
 Revision ID: 0007_reconciliation_logs_table
 Revises: 0006_outbox_events_table

@@ -60,7 +60,7 @@ from payfund_app.modules.payments.infra.repositories import (
     RefundRepository,
 )
 from payfund_app.modules.payments.infra.unit_of_work import SqlAlchemyUnitOfWork
-from payfund_app.modules.payments.presentation.deps import get_processor_registry
+from payfund_app.modules.payments.infra.processor_plugins import get_processor_registry
 from payfund_app.modules.wallet.application.use_cases import WalletUseCases
 from payfund_app.modules.wallet.domain.entities import (
     TransactionStatus,
@@ -72,7 +72,7 @@ from payfund_app.modules.wallet.infra.repositories import (
     UserPhoneRepository,
 )
 from payfund_app.shared_kernel.events.types import Event
-from payfund_app.shared_kernel.logging import emit
+from payfund_app.shared_kernel.infra.logging import emit
 
 
 @dataclass(frozen=True)
@@ -245,7 +245,13 @@ def relay_outbox_events(session: Session, bus) -> RelayResult:
         return RelayResult(scanned=0, published=0)
     published = 0
     for row in pending_events:
-        bus.publish(Event(row.event_name, row.payload, telemetry_context=getattr(row, "telemetry_context", None)))
+        bus.publish(
+            Event(
+                row.event_name,
+                row.payload,
+                telemetry_context=getattr(row, "telemetry_context", None),
+            )
+        )
         repo.mark_published(row)
         published += 1
     session.commit()

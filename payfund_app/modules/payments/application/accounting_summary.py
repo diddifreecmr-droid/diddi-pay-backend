@@ -138,9 +138,7 @@ class PaymentAccountingSummaryUseCases:
                     processor_fees_xof=fees,
                     net_expected_xof=net_expected,
                     settled_amount_xof=settled,
-                    outstanding_amount_xof=(
-                        0 if flow_type == "payout" else net_expected - settled
-                    ),
+                    outstanding_amount_xof=(0 if flow_type == "payout" else net_expected - settled),
                 )
             )
 

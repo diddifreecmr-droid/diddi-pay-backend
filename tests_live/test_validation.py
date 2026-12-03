@@ -45,7 +45,9 @@ def test_transactions_page_size_over_cap_is_422(api: httpx.Client, headers_a: di
     assert resp.status_code == 422, resp.text
 
 
-def test_qr_generate_expiry_without_fixed_amount_is_rejected(api: httpx.Client, headers_a: dict) -> None:
+def test_qr_generate_expiry_without_fixed_amount_is_rejected(
+    api: httpx.Client, headers_a: dict
+) -> None:
     # Règle métier (pas une contrainte de schéma) : une expiration n'a de sens que pour un QR à
     # montant fixe — `qr_service.py::generer`. Sans compte marchand admin-provisionné (voir
     # `test_wallet.py::merchant_account_id_b`), l'existence du marchand est vérifiée en premier,
@@ -53,6 +55,9 @@ def test_qr_generate_expiry_without_fixed_amount_is_rejected(api: httpx.Client, 
     resp = api.post(
         "/wallet/qr/generate",
         headers=headers_a,
-        json={"merchant_account_id": "00000000-0000-0000-0000-000000000000", "expires_in_seconds": 60},
+        json={
+            "merchant_account_id": "00000000-0000-0000-0000-000000000000",
+            "expires_in_seconds": 60,
+        },
     )
     assert resp.status_code in (404, 422), resp.text

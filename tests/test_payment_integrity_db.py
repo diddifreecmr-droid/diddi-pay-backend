@@ -24,7 +24,9 @@ def test_integrity_audit_finds_and_clears_missing_effects(session):
     )
     PaymentIntentRepository(session).add(intent)
     audit = SqlPaymentIntegrityRepository(session)
-    assert [(gap.missing_capture, gap.missing_callback) for gap in audit.find_gaps(10)] == [(True, True)]
+    assert [(gap.missing_capture, gap.missing_callback) for gap in audit.find_gaps(10)] == [
+        (True, True)
+    ]
 
     FinancialLedgerRepository(session).post(
         payment_intent_id=intent.id,
@@ -35,10 +37,14 @@ def test_integrity_audit_finds_and_clears_missing_effects(session):
         debit_account="processor_receivable:paystack",
         credit_account="module_payable:diddigo",
     )
-    assert [(gap.missing_capture, gap.missing_callback) for gap in audit.find_gaps(10)] == [(False, True)]
+    assert [(gap.missing_capture, gap.missing_callback) for gap in audit.find_gaps(10)] == [
+        (False, True)
+    ]
 
     PaymentOutboxRepository(session).enqueue(
-        client_id="diddigo", event_type="payment.succeeded", aggregate_id=intent.id,
+        client_id="diddigo",
+        event_type="payment.succeeded",
+        aggregate_id=intent.id,
         payload={"payment_intent_id": str(intent.id)},
     )
     assert audit.find_gaps(10) == []

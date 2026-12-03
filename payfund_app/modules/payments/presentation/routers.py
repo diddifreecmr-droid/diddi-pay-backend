@@ -7,6 +7,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Header, Query
 
+from payfund_app.modules.payments.domain.failure_reasons import failure_reason
 from payfund_app.core.config import get_settings
 from payfund_app.core.errors import Conflict, Forbidden, NotFound, UnprocessableEntity
 from payfund_app.core.observability.business_metrics import (
@@ -66,7 +67,7 @@ from payfund_app.modules.payments.presentation.schemas import (
     VerifyPaymentIntentRequest,
     VerifyPaymentIntentResponse,
 )
-from payfund_app.shared_kernel.logging import emit
+from payfund_app.shared_kernel.infra.logging import emit
 
 router = APIRouter(prefix="/payment-intents", tags=["payments"])
 
@@ -78,6 +79,7 @@ def _use_cases(session, processors) -> PaymentUseCases:
         processors,
         SqlAlchemyUnitOfWork(session),
         default_processor=get_settings().payment_processor_mode,
+        outbox=PaymentOutboxRepository(session),
     )
 
 
@@ -104,6 +106,9 @@ def _response(view: PaymentView) -> PaymentIntentResponse:
                 else None,
                 failure_code=attempt.failure_code,
                 failure_message=attempt.failure_message,
+                failure_reason=failure_reason(
+                    attempt.status, attempt.failure_code, attempt.provider_status
+                ),
                 created_at=attempt.created_at,
                 updated_at=attempt.updated_at,
             )
@@ -120,6 +125,11 @@ def _response(view: PaymentView) -> PaymentIntentResponse:
         provider_status=latest_attempt.provider_status if latest_attempt else None,
         failure_code=latest_attempt.failure_code if latest_attempt else None,
         failure_message=latest_attempt.failure_message if latest_attempt else None,
+        failure_reason=failure_reason(
+            intent.status,
+            latest_attempt.failure_code if latest_attempt else None,
+            latest_attempt.provider_status if latest_attempt else None,
+        ),
         payer_user_id=intent.payer_user_id,
         payee_user_id=intent.payee_user_id,
         description=intent.description,
@@ -234,11 +244,7 @@ def get_payment_intent(
                 "PAYMENT_INTENT_VERIFY_NOT_CONFIGURED."
             )
         },
-        404: {
-            "description": (
-                "PAYMENT_INTENT_NOT_FOUND: intent inconnu ou owner non autorise."
-            )
-        },
+        404: {"description": ("PAYMENT_INTENT_NOT_FOUND: intent inconnu ou owner non autorise.")},
         409: {
             "description": (
                 "PAYMENT_INTENT_NOT_VERIFIED: statut, couverture, devise ou "
@@ -341,9 +347,7 @@ def cancel_payment_intent(
         raise
 
 
-@router.post(
-    "/{intent_id}/refunds", response_model=RefundResponse, status_code=201
-)
+@router.post("/{intent_id}/refunds", response_model=RefundResponse, status_code=201)
 def create_refund(
     intent_id: uuid.UUID,
     payload: CreateRefundRequest,

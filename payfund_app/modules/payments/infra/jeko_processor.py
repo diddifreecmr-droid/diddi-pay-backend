@@ -227,7 +227,9 @@ class JekoPaymentProcessor:
         provider_status = str(body.get("status") or "unknown").lower()
         status = self._normalize_status(provider_status)
         transaction = body.get("transaction") if isinstance(body.get("transaction"), dict) else {}
-        amount_block = transaction.get("amount") if isinstance(transaction.get("amount"), dict) else {}
+        amount_block = (
+            transaction.get("amount") if isinstance(transaction.get("amount"), dict) else {}
+        )
         fees_block = transaction.get("fees") if isinstance(transaction.get("fees"), dict) else {}
         currency = amount_block.get("currency")
         try:
@@ -278,9 +280,7 @@ class JekoPaymentProcessor:
         try:
             response = self._request("payout", "POST", "/partner_api/transfers", json=payload)
         except (httpx.TimeoutException, httpx.TransportError) as exc:
-            raise ProcessorCallUncertain(
-                reference, "jeko payout outcome is unknown"
-            ) from exc
+            raise ProcessorCallUncertain(reference, "jeko payout outcome is unknown") from exc
 
         body = self._json(response)
         provider_reference = str(body.get("id") or reference)

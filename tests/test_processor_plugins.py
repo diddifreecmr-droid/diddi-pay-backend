@@ -32,7 +32,9 @@ def test_plugin_names_match_adapter_names():
 
 def test_only_plugins_with_payment_callbacks_build_webhook_adapters():
     for plugin in PLUGINS:
-        assert (plugin.build_webhook is not None) == (plugin.name in {"paystack", "pawapay", "cinetpay"})
+        assert (plugin.build_webhook is not None) == (
+            plugin.name in {"paystack", "pawapay", "cinetpay"}
+        )
 
 
 @pytest.mark.parametrize("mode,env", [("pawapay", "PAWAPAY_API_TOKEN"), ("jeko", "JEKO_API_KEY")])
@@ -63,10 +65,19 @@ def test_pawapay_webhook_adapter_uses_the_url_of_each_callback_kind(monkeypatch)
     get_settings.cache_clear()
     settings = get_settings()
 
-    assert build_webhook_processor("pawapay", WebhookKind.PAYMENT, settings).callback_url == f"{base}/deposits"
+    assert (
+        build_webhook_processor("pawapay", WebhookKind.PAYMENT, settings).callback_url
+        == f"{base}/deposits"
+    )
     # Empty specific URL falls back to PAWAPAY_CALLBACK_URL, as before.
-    assert build_webhook_processor("pawapay", WebhookKind.REFUND, settings).callback_url == f"{base}/payouts"
-    assert build_webhook_processor("pawapay", WebhookKind.PAYOUT, settings).callback_url == f"{base}/payouts"
+    assert (
+        build_webhook_processor("pawapay", WebhookKind.REFUND, settings).callback_url
+        == f"{base}/payouts"
+    )
+    assert (
+        build_webhook_processor("pawapay", WebhookKind.PAYOUT, settings).callback_url
+        == f"{base}/payouts"
+    )
 
 
 def test_webhook_adapter_for_unconfigured_or_unknown_processor_is_503(monkeypatch):

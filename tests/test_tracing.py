@@ -5,7 +5,6 @@ from __future__ import annotations
 import httpx
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from opentelemetry import trace
 from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
 from opentelemetry.instrumentation.httpx import HTTPXClientInstrumentor
 from opentelemetry.sdk.resources import Resource
@@ -20,7 +19,7 @@ from payfund_app.core.observability.tracing import (
     configure_tracing,
     current_trace_fields,
 )
-from payfund_app.shared_kernel.logging import build_log_payload
+from payfund_app.shared_kernel.infra.logging import build_log_payload
 
 
 TRACE_ID = "0af7651916cd43dd8448eb211c80319c"
@@ -65,9 +64,7 @@ def test_fastapi_extracts_incoming_traceparent() -> None:
     assert response.status_code == 200
     assert response.json()["trace_id"] == TRACE_ID
     assert exporter.get_finished_spans()
-    assert "+237600000000" not in str(
-        [span.attributes for span in exporter.get_finished_spans()]
-    )
+    assert "+237600000000" not in str([span.attributes for span in exporter.get_finished_spans()])
 
 
 def test_httpx_injects_traceparent_into_provider_call() -> None:
@@ -78,9 +75,7 @@ def test_httpx_injects_traceparent_into_provider_call() -> None:
         captured["traceparent"] = request.headers["traceparent"]
         return httpx.Response(200)
 
-    client = httpx.Client(
-        transport=httpx.MockTransport(handler), base_url="https://provider.test"
-    )
+    client = httpx.Client(transport=httpx.MockTransport(handler), base_url="https://provider.test")
     HTTPXClientInstrumentor.instrument_client(
         client,
         tracer_provider=provider,

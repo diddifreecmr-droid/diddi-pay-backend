@@ -77,9 +77,7 @@ def decode_access_token(token: str) -> CurrentUser:
     if status != "active":
         # §2 : un module qui reçoit un token avec status != "active" doit refuser l'action,
         # même si la signature est valide.
-        raise Forbidden(
-            "Compte non actif.", details={"status": status}, code="ACCOUNT_NOT_ACTIVE"
-        )
+        raise Forbidden("Compte non actif.", details={"status": status}, code="ACCOUNT_NOT_ACTIVE")
 
     try:
         user_id = UUID(str(claims["sub"]))

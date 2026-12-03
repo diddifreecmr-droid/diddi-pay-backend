@@ -41,7 +41,9 @@ def test_support_context_route_is_documented_and_fail_closed():
 
 
 def test_support_reader_requires_configured_allowlist(monkeypatch):
-    monkeypatch.setattr(support_router, "get_settings", lambda: _settings(support_client_id_set=set()))
+    monkeypatch.setattr(
+        support_router, "get_settings", lambda: _settings(support_client_id_set=set())
+    )
     with pytest.raises(Unauthenticated):
         support_router.require_support_reader(None, None)
 
@@ -97,9 +99,7 @@ def test_support_projection_contains_only_the_safe_payment_fields():
         ),
         updated_at=now,
     )
-    result = SupportPaymentContextQueries(
-        SimpleNamespace(get=lambda _: context)
-    ).get(payment_id)
+    result = SupportPaymentContextQueries(SimpleNamespace(get=lambda _: context)).get(payment_id)
     payload = json.loads(
         support_router.SupportPaymentContextResponse.model_validate(
             result, from_attributes=True

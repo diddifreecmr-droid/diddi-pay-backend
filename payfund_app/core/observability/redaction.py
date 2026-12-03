@@ -63,9 +63,7 @@ def _sanitize_string(value: str) -> str:
         r"\1[REDACTED]",
         value,
     )
-    value = re.sub(
-        r"(?i)\b(?:authorization|cookie|set-cookie)\s*:\s*[^\r\n]+", REDACTED, value
-    )
+    value = re.sub(r"(?i)\b(?:authorization|cookie|set-cookie)\s*:\s*[^\r\n]+", REDACTED, value)
     value = re.sub(r"(?i)\bbasic\s+[A-Za-z0-9+/=]+", REDACTED, value)
     value = re.sub(r"https?://[^\s\"'<>]+", "[URL]", value)
     value = re.sub(
@@ -96,9 +94,7 @@ def redact(value: Any, *, _depth: int = 0) -> Any:
                 result["truncated"] = True
                 break
             name = str(key)
-            result[name] = (
-                REDACTED if _is_sensitive_key(key) else redact(item, _depth=_depth + 1)
-            )
+            result[name] = REDACTED if _is_sensitive_key(key) else redact(item, _depth=_depth + 1)
         return result
     if isinstance(value, (list, tuple, set, frozenset)):
         from itertools import islice

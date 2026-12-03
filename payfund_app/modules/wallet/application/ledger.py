@@ -110,9 +110,7 @@ class LedgerService:
 
         assert_balanced(lines)
 
-        completed_at = (
-            datetime.now(timezone.utc) if status is TransactionStatus.COMPLETED else None
-        )
+        completed_at = datetime.now(timezone.utc) if status is TransactionStatus.COMPLETED else None
         try:
             with self.session.begin_nested():
                 transaction = self.transactions.create(
@@ -141,9 +139,7 @@ class LedgerService:
 
         return transaction, False
 
-    def post_sur_transaction(
-        self, transaction: Transaction, *, lines: list[PostingLine]
-    ) -> None:
+    def post_sur_transaction(self, transaction: Transaction, *, lines: list[PostingLine]) -> None:
         """Passe les écritures d'une transaction déjà créée.
 
         Sert au dépôt confirmé : l'en-tête existe depuis l'initiation, les écritures n'arrivent
@@ -191,9 +187,7 @@ class LedgerService:
         inverses = [
             PostingLine(
                 entry.account_id,
-                Direction.CREDIT
-                if entry.direction == str(Direction.DEBIT)
-                else Direction.DEBIT,
+                Direction.CREDIT if entry.direction == str(Direction.DEBIT) else Direction.DEBIT,
                 Money.from_db(entry.amount, entry.currency),
                 reference,
             )

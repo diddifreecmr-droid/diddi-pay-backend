@@ -52,9 +52,7 @@ def _action_from_json(value: dict | None) -> NextAction | None:
         type=NextActionType(value["type"]),
         url=value.get("url"),
         instructions=value.get("instructions"),
-        expires_at=datetime.fromisoformat(value["expires_at"])
-        if value.get("expires_at")
-        else None,
+        expires_at=datetime.fromisoformat(value["expires_at"]) if value.get("expires_at") else None,
     )
 
 
@@ -201,14 +199,25 @@ class PaymentAttemptRepository:
         return attempts[-1].attempt_number + 1 if attempts else 1
 
     def pending_for_reconciliation(
-        self, *, older_than: datetime, limit: int = 100
+        self,
+        *,
+        older_than: datetime,
+        limit: int = 100,
+        closed_created_after: datetime | None = None,
     ) -> list[PaymentAttempt]:
+        waiting = PaymentAttemptRecord.status.in_(["requires_action", "processing", "unknown"])
+        if closed_created_after is not None:
+            # Tickets 226 / 022: a cancelled or failed payment whose page may still be paid is
+            # re-checked too, for a limited time.
+            waiting = or_(
+                waiting,
+                PaymentAttemptRecord.status.in_(["cancelled", "failed"])
+                & (PaymentAttemptRecord.created_at >= closed_created_after),
+            )
         rows = self.session.scalars(
             select(PaymentAttemptRecord)
             .where(
-                PaymentAttemptRecord.status.in_(
-                    ["requires_action", "processing", "unknown"]
-                ),
+                waiting,
                 PaymentAttemptRecord.provider_reference.is_not(None),
                 PaymentAttemptRecord.updated_at <= older_than,
             )
@@ -285,7 +294,13 @@ class ProviderEventRepository:
             status="received",
         )
         self.session.add(row)
-        self.session.flush()
+        try:
+            self.session.flush()
+        except IntegrityError as exc:
+            # A concurrent callback already stored this (processor, event_key). Application
+            # code sees PersistenceConflict, never the database driver's error (ticket 209).
+            self.session.rollback()
+            raise PersistenceConflict() from exc
         return row
 
     def mark(
@@ -422,9 +437,7 @@ class PaymentOutboxRepository:
             self.session.flush()
             return row
 
-    def claim(
-        self, limit: int = 100, *, lease_seconds: int = 300
-    ) -> list[PaymentOutboxRecord]:
+    def claim(self, limit: int = 100, *, lease_seconds: int = 300) -> list[PaymentOutboxRecord]:
         now = datetime.now().astimezone()
         stale_before = now - timedelta(seconds=lease_seconds)
         statement = (
@@ -459,9 +472,7 @@ class PaymentOutboxRepository:
         row.last_error = None
         self.session.flush()
 
-    def failed(
-        self, row: PaymentOutboxRecord, error: str, *, max_attempts: int = 10
-    ) -> None:
+    def failed(self, row: PaymentOutboxRecord, error: str, *, max_attempts: int = 10) -> None:
         row.attempts += 1
         row.last_error = error[:255]
         if row.attempts >= max_attempts:
@@ -475,9 +486,7 @@ class PaymentOutboxRepository:
 
     def status_counts(self) -> dict[str, int]:
         rows = self.session.execute(
-            select(PaymentOutboxRecord.status, func.count()).group_by(
-                PaymentOutboxRecord.status
-            )
+            select(PaymentOutboxRecord.status, func.count()).group_by(PaymentOutboxRecord.status)
         )
         return {status: int(count) for status, count in rows}
 
@@ -565,9 +574,7 @@ class PayoutRepository:
         self.session.flush()
         return payout
 
-    def pending_for_reconciliation(
-        self, *, older_than: datetime, limit: int = 100
-    ) -> list[Payout]:
+    def pending_for_reconciliation(self, *, older_than: datetime, limit: int = 100) -> list[Payout]:
         rows = self.session.scalars(
             select(PayoutRecord)
             .where(
