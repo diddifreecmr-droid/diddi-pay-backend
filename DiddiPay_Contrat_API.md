@@ -677,6 +677,8 @@ Erreurs principales :
 | `409` | `PAYMENT_OPERATION_CONFLICT` | Operation impossible dans l'etat courant |
 | `422` | `IDEMPOTENCY_KEY_REQUIRED` | Header d'idempotence absent |
 | `422` | `PAYMENT_METHOD_UNAVAILABLE` | Aucun adaptateur ne couvre la combinaison demandee |
+| `422` | `NETWORK_REQUIRED` | `channel=mobile_money` sans `network` (seulement si `PAYMENT_STRICT_PAYER_FIELDS=true`, ticket 227) |
+| `422` | `PHONE_INVALID_FORMAT` | Telephone hors E.164, ex. `+2250700000000` ; `details.field` donne le champ (seulement si `PAYMENT_STRICT_PAYER_FIELDS=true`) |
 | `422` | validation FastAPI | Corps, UUID, enum ou limite invalide |
 
 ## 12. Sante et exploitation

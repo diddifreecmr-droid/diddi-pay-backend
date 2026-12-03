@@ -52,6 +52,7 @@ from payfund_app.modules.payments.presentation.deps import (
     ProcessorRegistryDep,
     SessionDep,
 )
+from payfund_app.modules.payments.presentation.payer_fields import enforce_payer_fields
 from payfund_app.modules.payments.presentation.idempotency import (
     require_idempotency_key,
 )
@@ -172,6 +173,15 @@ def create_payment_intent(
     idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
 ) -> PaymentIntentResponse:
     idempotency_key = require_idempotency_key(idempotency_key)
+    enforce_payer_fields(
+        flow="payment_intent",
+        client_id=client.client_id,
+        business_reference=payload.business_reference,
+        channel=payload.channel,
+        network=payload.network,
+        phone=payload.customer_phone,
+        phone_field="customer_phone",
+    )
     try:
         command_data = payload.model_dump(exclude={"return_target", "callback_url"})
         callback_url = resolve_checkout_return_url(
