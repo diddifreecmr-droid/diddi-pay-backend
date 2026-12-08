@@ -12,7 +12,9 @@ services:
     # (`ss -tulpn`, `docker ps --format "{{.Names}}: {{.Ports}}"`) puis fixer la valeur dans .env,
     # jamais ici.
     ports:
-      - "${POSTGRES_BIND_HOST:-127.0.0.1}:${POSTGRES_PORT:-54329}:5432"
+      - "${127.0.0.1}:${POSTGRES_PORT:-54329}:5432"
+    networks:
+      default:
     volumes:
       - payfund_pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -26,7 +28,9 @@ services:
     container_name: payfund-redis
     # Même remarque que ci-dessus : port hôte configurable via .env (REDIS_PORT).
     ports:
-      - "${REDIS_BIND_HOST:-127.0.0.1}:${REDIS_PORT:-61780}:6379"
+      - "${127.0.0.1}:${REDIS_PORT:-61780}:6379"
+    networks:
+      default:
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -146,9 +150,14 @@ services:
       # de déploiement (README section « Déploiement via Portainer »), jamais dans ce fichier.
       QR_SIGNING_SECRET: ${QR_SIGNING_SECRET:-change-me-in-production}
       CORS_ORIGINS: ${CORS_ORIGINS:-*}
-    ports:
-      # Port hôte configurable — même remarque que pour db/redis ci-dessus.
-      - "${APP_BIND_HOST:-0.0.0.0}:${APP_PORT:-48213}:8000"
+    # ports:
+    #   # Port hôte configurable — même remarque que pour db/redis ci-dessus.
+    #   - "${APP_BIND_HOST:-0.0.0.0}:${APP_PORT:-48213}:8000"
+    networks:
+      default:
+      nginx-proxy-manager_default:
+        aliases:
+          - payfund-app
     depends_on:
       db:
         condition: service_healthy
@@ -171,6 +180,8 @@ services:
       <<: *app_environment
       OBSERVABILITY_COMPONENT: worker
       WORKER_METRICS_PORT: 9001
+    networks:
+      default:
     depends_on:
       app:
         condition: service_healthy
@@ -189,8 +200,13 @@ services:
     container_name: payfund-docs
     environment:
       DOCS_PUBLIC_ENABLED: ${DOCS_PUBLIC_ENABLED:-false}
-    ports:
-      - "${DOCS_BIND_HOST:-127.0.0.1}:${DOCS_PORT:-48080}:80"
+    # ports:
+    #   - "${DOCS_BIND_HOST:-127.0.0.1}:${DOCS_PORT:-48080}:80"
+    networks:
+      default:
+      nginx-proxy-manager_default:
+        aliases:
+          - payfund-docs
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/healthz"]
       interval: 10s
@@ -199,3 +215,8 @@ services:
 
 volumes:
   payfund_pgdata:
+
+networks:
+  default:
+  nginx-proxy-manager_default:
+    external: true
