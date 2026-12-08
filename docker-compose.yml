@@ -12,7 +12,7 @@ services:
     # (`ss -tulpn`, `docker ps --format "{{.Names}}: {{.Ports}}"`) puis fixer la valeur dans .env,
     # jamais ici.
     ports:
-      - "${127.0.0.1}:${POSTGRES_PORT:-54329}:5432"
+      - "127.0.0.1:${POSTGRES_PORT:-54329}:5432"
     networks:
       default:
     volumes:
@@ -28,7 +28,7 @@ services:
     container_name: payfund-redis
     # Même remarque que ci-dessus : port hôte configurable via .env (REDIS_PORT).
     ports:
-      - "${127.0.0.1}:${REDIS_PORT:-61780}:6379"
+      - "127.0.0.1:${REDIS_PORT:-61780}:6379"
     networks:
       default:
     healthcheck:
