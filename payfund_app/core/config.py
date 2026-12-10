@@ -189,6 +189,9 @@ class Settings(BaseSettings):
     payment_payout_read_scope: str = "diddipay:payouts:read"
     payment_payout_write_scope: str = "diddipay:payouts:write"
     payment_processor_mode: str = "sandbox"
+    # Ticket 227: refuse (422) a mobile money intent without network and any phone
+    # not in E.164. Off: accepted and logged as payment.payer_fields_missing.
+    payment_strict_payer_fields: bool = False
     payment_callback_targets: dict[str, PaymentCallbackSettings] = Field(default_factory=dict)
     payment_event_transport: Literal["http_callback", "redis_stream"] = "http_callback"
     payment_redis_stream: str = "diddipay.payment.events.v1"

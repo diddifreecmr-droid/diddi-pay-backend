@@ -35,6 +35,7 @@ from payfund_app.modules.payments.presentation.deps import (
     ProcessorRegistryDep,
     SessionDep,
 )
+from payfund_app.modules.payments.presentation.payer_fields import enforce_payer_fields
 from payfund_app.modules.payments.presentation.idempotency import require_idempotency_key
 from payfund_app.modules.payments.presentation.schemas import (
     CreatePayoutRequest,
@@ -101,6 +102,17 @@ def create_payout(
     idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
 ) -> PayoutResponse:
     idempotency_key = require_idempotency_key(idempotency_key)
+    destination = payload.beneficiary_destination
+    if destination is not None:
+        enforce_payer_fields(
+            flow="payout",
+            client_id=client.client_id,
+            business_reference=payload.business_reference,
+            channel=None,
+            network=destination.network,
+            phone=destination.phone,
+            phone_field="beneficiary_destination.phone",
+        )
     try:
         view = _use_cases(session, processors).create(
             CreatePayoutCommand(

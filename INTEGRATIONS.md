@@ -28,6 +28,8 @@ Consumers were checked by reading sibling folders under `D:\DIDDI-DEV` (read-onl
 
 > `CreatePaymentIntentRequest.network` accepts `orange`, `wave`, `mtn`, `moov` (moov added 2026-11-28, ticket 051, non-breaking; contract-change tickets 111-115 sent to diddi-go-backend, diddi-send, diddifood-backend, diddifree-frontend, tests). Availability per processor is decided by its capabilities (422 `PAYMENT_METHOD_UNAVAILABLE`).
 
+> Payer fields (ticket 227, behind `PAYMENT_STRICT_PAYER_FIELDS`, default `false`): `network` required when `channel=mobile_money` (422 `NETWORK_REQUIRED`); `customer_phone` and payout `beneficiary_destination.phone`, when sent, must be E.164 `^\+[1-9]\d{7,14}$` (422 `PHONE_INVALID_FORMAT`, `details.field` names the field). Flag off: accepted and logged as `payment.payer_fields_missing` (client_id, fields; no phone value). Contract-change tickets 229 (diddi-go-backend, ready) and 230 (diddi-send, not ready: its app sends no network yet). DiddiFood sends no `network` and the phone as typed: not ticketed yet. Turn the flag on only when that log is quiet.
+
 Contract source of truth: `docs/api/openapi.json`, generated from code by `scripts/generate_openapi.py` and guarded by `tests/test_openapi_snapshot.py`. Runtime copy: `/payfund/v1/openapi.json`. Human-readable: `docs/api/API_CONTRACT.md`, `docs/api/error-catalog.md`, `docs/diddipay-payouts-contract-v1.md`, `docs/diddipay-backoffice-contract-v1.md`, `docs/diddipay-support-contract-v1.md`, `docs/diddipay-pilotage-contract-v1.md`. Error body: `{"error": {"code", "message", "details", "request_id"}}` (`payfund_app/core/errors.py`).
 
 ### Events published
