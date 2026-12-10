@@ -160,3 +160,48 @@ GET /payfund/v1/payouts?business_reference=...
 ```
 
 Memes regles d'isolation par `client_id` que le reste du coeur PaymentIntent.
+
+## Notifications (`payout.*`)
+
+DiddiPay envoie le resultat a la **meme adresse que les paiements** :
+`PAYMENT_CALLBACK_TARGETS[<client_id>]`. Une seule adresse par module, pas d'adresse separee
+pour les payouts. Meme enveloppe signee `{id, type, occurred_at, data}`, meme en-tete
+`X-DiddiPay-Signature`, memes relances (10 essais puis `dead_letter`).
+
+- `type` : `payout.pending`, `payout.processing`, `payout.succeeded`, `payout.failed`.
+  Un evenement a la creation, puis un a chaque changement de statut. Un module peut ignorer
+  `pending` / `processing` et n'agir que sur `succeeded` / `failed`.
+- `data` : `payout_id`, `business_reference`, `beneficiary_reference`, `amount`, `currency`,
+  `status`, `failure_reason`, `metadata`.
+- Le handler doit repondre 2xx a un type qu'il ne connait pas, sinon DiddiPay relance.
+- Notification perdue : relire `GET /payfund/v1/payouts?business_reference=...`.
+
+## Telephone du beneficiaire
+
+`beneficiary_destination.phone` au format E.164 : `+225` suivi du numero, sans espace
+(`^\+[1-9]\d{7,14}$`). Le module normalise lui-meme (`0700000000` -> `+2250700000000`).
+Ce controle existe derriere `PAYMENT_STRICT_PAYER_FIELDS` (ticket 227) : eteint aujourd'hui
+(journalise `payment.payer_fields_missing`), il deviendra un `422 PHONE_INVALID_FORMAT`.
+Envoyer du E.164 des maintenant.
+
+## Frais
+
+DiddiPay ne preleve **aucun frais** sur un payout : le montant envoye (`amount`) est le montant
+demande au processeur. Il n'y a pas de champ frais dans la requete ni dans la reponse. Les frais
+du prestataire (PawaPay) sont factures a DiddiFree sur son compte, pas au module. Un module qui
+veut des frais de retrait les retient lui-meme et envoie `amount` = montant demande - ses frais.
+Politique de frais commune : pas encore decidee (a voir avec le PM).
+
+## Brancher un nouveau module (liste de controle)
+
+Tout le contrat ci-dessus est le meme pour chaque module. Ce qui est propre a un module :
+
+1. **DiddiFreeID** : un client S2S avec l'audience `diddipay` et les scopes
+   `diddipay:payouts:write` et `diddipay:payouts:read` (ticket au depot DiddiFreeID).
+2. **DiddiPay** (Portainer, par environnement) : le `client_id` dans
+   `PAYMENT_SERVICE_CLIENT_IDS`, et une entree `PAYMENT_CALLBACK_TARGETS[<client_id>]`
+   (url HTTPS + secret d'au moins 16 caracteres). Le `client_id` doit etre exactement celui du
+   jeton.
+3. **Le module** : `business_reference` unique et stable par retrait
+   (ex. `<module>:<owner>:<id>:withdrawal:<id>`), la meme valeur en `Idempotency-Key`,
+   `beneficiary_destination` complet, montant en XOF entiers.
