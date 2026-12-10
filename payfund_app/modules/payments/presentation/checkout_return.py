@@ -10,13 +10,20 @@ checkout:
   against a per-S2S-client allowlist of origin+path prefixes so a caller cannot
   point the browser at an arbitrary or attacker-controlled destination
   (SCRUM-462). The opaque path/query beyond the prefix is preserved.
+
+With ``return_target`` the caller may also send ``return_context`` (ticket 404):
+one opaque value, added to the configured URL as ``?return_context=<value>`` so the
+module knows which payment the user comes back from. The schema limits it to
+``[A-Za-z0-9._-]{1,128}``; the URL itself always stays the configured one.
 """
 
-from urllib.parse import urlsplit
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from payfund_app.core.config import Settings
 from payfund_app.core.errors import UnprocessableEntity
 from payfund_app.shared_kernel.infra.logging import emit
+
+RETURN_CONTEXT_PARAM = "return_context"
 
 
 def _reject(client_id: str, host: str | None, reason: str) -> None:
@@ -75,13 +82,30 @@ def _validate_legacy_callback(settings: Settings, client_id: str, url: str) -> s
     return url
 
 
+def _with_return_context(url: str, return_context: str) -> str:
+    parts = urlsplit(url)
+    query = [
+        (k, v)
+        for k, v in parse_qsl(parts.query, keep_blank_values=True)
+        if k != RETURN_CONTEXT_PARAM
+    ]
+    query.append((RETURN_CONTEXT_PARAM, return_context))
+    return urlunsplit(parts._replace(query=urlencode(query)))
+
+
 def resolve_checkout_return_url(
     *,
     settings: Settings,
     client_id: str,
     return_target: str | None,
     legacy_callback_url: str | None,
+    return_context: str | None = None,
 ) -> str | None:
+    if return_context is not None and not return_target:
+        raise UnprocessableEntity(
+            "return_context s'utilise seulement avec return_target.",
+            code="PAYMENT_RETURN_CONTEXT_WITHOUT_TARGET",
+        )
     if return_target and legacy_callback_url:
         raise UnprocessableEntity(
             "Utilisez return_target sans callback_url.",
@@ -96,7 +120,9 @@ def resolve_checkout_return_url(
                 code="PAYMENT_RETURN_TARGET_FORBIDDEN",
                 details={"return_target": return_target},
             )
-        return str(configured)
+        if return_context is None:
+            return str(configured)
+        return _with_return_context(str(configured), return_context)
     if legacy_callback_url:
         if not settings.payment_callback_url_fallback_enabled:
             raise UnprocessableEntity(

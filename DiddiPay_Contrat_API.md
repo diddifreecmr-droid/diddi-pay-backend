@@ -161,6 +161,7 @@ Champs :
 | `customer_email` | Paystack | Requis par le checkout Paystack actuel |
 | `customer_phone` | non | Telephone normalise, maximum 32 caracteres |
 | `return_target` | PawaPay mobile money | Nom d'une destination de retour configuree cote serveur, par exemple `app` |
+| `return_context` | non | Valeur opaque du module, seulement avec `return_target` : 1 a 128 caracteres `[A-Za-z0-9._-]`. Ajoutee a l'URL configuree : `?return_context=<valeur>` (ticket 404). Sans `return_target` : `422 PAYMENT_RETURN_CONTEXT_WITHOUT_TARGET` |
 | `description` | non | Libelle lisible, maximum 255 caracteres |
 | `metadata` | non | Contexte metier JSON non sensible |
 
