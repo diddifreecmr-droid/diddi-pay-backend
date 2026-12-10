@@ -3,17 +3,21 @@
 from __future__ import annotations
 
 import uuid
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Header, Query
 
 from payfund_app.modules.payments.domain.failure_reasons import failure_reason
 from payfund_app.core.config import get_settings
 from payfund_app.core.errors import Conflict, NotFound, UnprocessableEntity
+from payfund_app.modules.payments.domain.payout_fees import NO_FEE, PayoutFeeRule
+from payfund_app.shared_kernel.money_rounding import MoneyAmount
 from payfund_app.modules.payments.application.accounting import PayoutAccountingService
 from payfund_app.modules.payments.application.errors import (
     IdempotencyConflict,
     PaymentNotFound,
+    PayoutAmountBelowFee,
+    PayoutFeeChanged,
 )
 from payfund_app.modules.payments.application.payouts import (
     CreatePayoutCommand,
@@ -39,12 +43,22 @@ from payfund_app.modules.payments.presentation.payer_fields import enforce_payer
 from payfund_app.modules.payments.presentation.idempotency import require_idempotency_key
 from payfund_app.modules.payments.presentation.schemas import (
     CreatePayoutRequest,
+    PayoutFeeQuoteResponse,
     PayoutFinancialSummaryResponse,
     PayoutResponse,
 )
 from payfund_app.shared_kernel.infra.logging import emit
 
 router = APIRouter(prefix="/payouts", tags=["payouts"])
+
+
+def _fee_rule(client_id: str) -> PayoutFeeRule:
+    """PAYMENT_PAYOUT_FEES entry of the client, else "default", else no fee (ticket 419)."""
+    fees = get_settings().payment_payout_fees
+    rule = fees.get(client_id) or fees.get("default")
+    if rule is None:
+        return NO_FEE
+    return PayoutFeeRule(rate_bps=rule.rate_bps, minimum=rule.minimum)
 
 
 def _use_cases(session, processors) -> PayoutUseCases:
@@ -56,6 +70,7 @@ def _use_cases(session, processors) -> PayoutUseCases:
         PayoutAccountingService(FinancialLedgerRepository(session)),
         allow_simulated_payouts=get_settings().deployment_environment in {"local", "test"},
         default_processor=get_settings().payment_processor_mode,
+        fee_rules=_fee_rule,
     )
 
 
@@ -68,6 +83,8 @@ def _response(view: PayoutView) -> PayoutResponse:
         beneficiary_reference=payout.beneficiary_reference,
         beneficiary_destination=payout.destination,
         amount=payout.money.amount,
+        fee=payout.fee,
+        net_amount=payout.net_money.amount,
         currency=payout.money.currency,
         status=str(payout.status),
         processor=payout.processor,
@@ -87,6 +104,18 @@ def _translate(exc: Exception) -> None:
         raise Conflict(
             "Cette cle d'idempotence a deja ete utilisee avec une autre requete.",
             code="IDEMPOTENCY_CONFLICT",
+        ) from exc
+    if isinstance(exc, PayoutFeeChanged):
+        raise Conflict(
+            "Les frais de retrait ont change. Affichez les nouveaux frais et recommencez.",
+            code="PAYOUT_FEE_CHANGED",
+            details={"expected_fee": exc.expected_fee, "fee": exc.fee},
+        ) from exc
+    if isinstance(exc, PayoutAmountBelowFee):
+        raise UnprocessableEntity(
+            "Le montant ne couvre pas les frais de retrait.",
+            code="PAYOUT_AMOUNT_BELOW_FEE",
+            details={"amount": exc.amount, "fee": exc.fee},
         ) from exc
     if isinstance(exc, ProcessorRoutingError):
         raise UnprocessableEntity(str(exc), code="PAYOUT_METHOD_UNAVAILABLE") from exc
@@ -135,6 +164,27 @@ def create_payout(
     return _response(view)
 
 
+# Declared before /{payout_id}: otherwise "fee-quote" is read as a payout id (422).
+@router.get("/fee-quote", response_model=PayoutFeeQuoteResponse)
+def get_payout_fee_quote(
+    client: PaymentPayoutReaderDep,
+    session: SessionDep,
+    processors: ProcessorRegistryDep,
+    amount: Annotated[MoneyAmount, Query(gt=0, description="Gross amount in XOF")],
+    currency: Annotated[Literal["XOF"], Query()] = "XOF",
+) -> PayoutFeeQuoteResponse:
+    """The fee DiddiPay will take on a payout of `amount`, to show before the user confirms."""
+    quote = _use_cases(session, processors).quote_fee(client.client_id, amount)
+    return PayoutFeeQuoteResponse(
+        amount=quote.amount,
+        fee=quote.fee,
+        net_amount=quote.net_amount,
+        currency=currency,
+        rate_bps=quote.rule.rate_bps,
+        minimum=quote.rule.minimum,
+    )
+
+
 @router.get("/{payout_id}", response_model=PayoutResponse)
 def get_payout(
     payout_id: uuid.UUID,
@@ -166,6 +216,7 @@ def get_payout_financial_summary(
         payout_id=payout_id,
         currency=view.payout.money.currency,
         paid_out=totals.get("payout", 0),
+        fee=totals.get("payout_fee", 0),
     )
 
 

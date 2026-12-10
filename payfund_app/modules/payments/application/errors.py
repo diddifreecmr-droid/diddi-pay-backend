@@ -27,6 +27,24 @@ class PersistenceConflict(PaymentApplicationError):
     pass
 
 
+class PayoutFeeChanged(PaymentApplicationError):
+    """The fee the module showed (expected_fee) is not the fee DiddiPay would take now."""
+
+    def __init__(self, *, expected_fee: int, fee: int) -> None:
+        super().__init__(f"payout fee changed: expected {expected_fee}, now {fee}")
+        self.expected_fee = expected_fee
+        self.fee = fee
+
+
+class PayoutAmountBelowFee(PaymentApplicationError):
+    """The fee would take the whole amount: the beneficiary would receive nothing."""
+
+    def __init__(self, *, amount: int, fee: int) -> None:
+        super().__init__(f"payout amount {amount} does not cover the fee {fee}")
+        self.amount = amount
+        self.fee = fee
+
+
 class ProcessorRequestRejected(PaymentApplicationError):
     pass
 

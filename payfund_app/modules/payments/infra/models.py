@@ -338,6 +338,7 @@ class PayoutRecord(Base):
     __table_args__ = (
         UniqueConstraint("client_id", "idempotency_key", name="uq_payout_client_idempotency"),
         CheckConstraint("amount > 0", name="ck_payout_amount_positive"),
+        CheckConstraint("fee >= 0 AND fee < amount", name="ck_payout_fee_range"),
         CheckConstraint(
             "status IN ('pending','processing','succeeded','failed','disputed')",
             name="ck_payout_status",
@@ -359,6 +360,8 @@ class PayoutRecord(Base):
     business_reference: Mapped[str] = mapped_column(String(128), nullable=False)
     beneficiary_reference: Mapped[str] = mapped_column(String(128), nullable=False)
     amount: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    # Ticket 419: DiddiPay's fee taken from `amount`; the beneficiary gets amount - fee.
+    fee: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default=text("0"))
     currency: Mapped[str] = mapped_column(CHAR(3), nullable=False)
     status: Mapped[str] = mapped_column(String(20), nullable=False)
     idempotency_key: Mapped[str] = mapped_column(String(180), nullable=False)

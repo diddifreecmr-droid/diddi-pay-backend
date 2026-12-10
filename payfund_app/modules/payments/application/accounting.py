@@ -68,3 +68,16 @@ class PayoutAccountingService:
             debit_account=f"module_payable:{payout.client_id}",
             credit_account=f"processor_balance:{payout.processor}",
         )
+        # Ticket 419: the module paid the gross amount, the provider only sent the net
+        # amount. The fee goes back from the processor balance to DiddiPay's revenue.
+        # Nothing is posted for a failed payout, so no fee is ever kept on one.
+        if payout.fee > 0:
+            self.ledger.post_payout(
+                payout_id=payout.id,
+                event_type="payout_fee",
+                event_reference=f"payout:{payout.id}:fee",
+                amount=payout.fee,
+                currency=payout.money.currency,
+                debit_account=f"processor_balance:{payout.processor}",
+                credit_account="payout_fee_revenue",
+            )
