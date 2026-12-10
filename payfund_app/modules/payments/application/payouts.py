@@ -5,12 +5,15 @@ from __future__ import annotations
 import uuid
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
+from collections.abc import Callable
 from typing import Any
 
 from payfund_app.modules.payments.domain.failure_reasons import failure_reason
 from payfund_app.modules.payments.application.errors import (
     IdempotencyConflict,
     PaymentNotFound,
+    PayoutAmountBelowFee,
+    PayoutFeeChanged,
     PersistenceConflict,
     ProcessorCallUncertain,
     ProcessorRequestRejected,
@@ -30,6 +33,20 @@ from payfund_app.modules.payments.application.processor_router import (
     ProcessorRoutingError,
 )
 from payfund_app.modules.payments.domain import Money, Payout, PayoutStatus
+from payfund_app.modules.payments.domain.payout_fees import (
+    NO_FEE,
+    PayoutFeeQuote,
+    PayoutFeeRule,
+    quote_payout_fee,
+)
+
+# Returns the fee rule of one S2S client (ticket 419). The router builds it from
+# PAYMENT_PAYOUT_FEES; tests and callers that do not care get "no fee".
+PayoutFeeRuleLookup = Callable[[str], PayoutFeeRule]
+
+
+def _no_fee(_client_id: str) -> PayoutFeeRule:
+    return NO_FEE
 
 
 @dataclass(frozen=True, slots=True)
@@ -45,6 +62,10 @@ class CreatePayoutCommand:
     # without touching this command or any caller. None outside local/test.
     beneficiary_destination: dict[str, Any] | None = None
     metadata: dict[str, Any] = field(default_factory=dict)
+    # Ticket 419: the fee the module showed to its user. If given and DiddiPay's fee is now
+    # different, the payout is refused (nothing sent). A guard only: not in the fingerprint,
+    # so a replay with the same key returns the stored payout.
+    expected_fee: int | None = None
 
     def fingerprint(self) -> str:
         return request_fingerprint(
@@ -85,6 +106,7 @@ class PayoutUseCases:
         accounting=None,
         allow_simulated_payouts: bool = False,
         default_processor: str | None = None,
+        fee_rules: PayoutFeeRuleLookup = _no_fee,
     ) -> None:
         self.payouts = payouts
         self.outbox = outbox
@@ -92,6 +114,7 @@ class PayoutUseCases:
         self.uow = uow
         self.accounting = accounting
         self.default_processor = default_processor
+        self.fee_rules = fee_rules
         # Safe by default: a caller must explicitly opt in (local/test only, see
         # payout_router._use_cases) before a payout is allowed to resolve to a processor that
         # reports SUCCEEDED without ever moving real money (SandboxPaymentProcessor today --
@@ -103,6 +126,12 @@ class PayoutUseCases:
         existing = self.payouts.get_by_idempotency(command.client_id, command.idempotency_key)
         if existing:
             return self._idempotent_view(existing, fingerprint)
+
+        quote = self.quote_fee(command.client_id, command.amount)
+        if command.expected_fee is not None and command.expected_fee != quote.fee:
+            raise PayoutFeeChanged(expected_fee=command.expected_fee, fee=quote.fee)
+        if not quote.covers_fee:
+            raise PayoutAmountBelowFee(amount=command.amount, fee=quote.fee)
 
         # The configured mode is the policy default. A request-level processor is the only
         # override. The destination network validates the selected processor's capability; it
@@ -133,6 +162,7 @@ class PayoutUseCases:
             request_fingerprint=fingerprint,
             processor=processor.name,
             metadata=command.metadata,
+            fee=quote.fee,
         )
         try:
             self.payouts.add(payout)
@@ -159,6 +189,9 @@ class PayoutUseCases:
         self.uow.commit()
         return PayoutView(payout, created=True)
 
+    def quote_fee(self, client_id: str, amount: int) -> PayoutFeeQuote:
+        return quote_payout_fee(self.fee_rules(client_id), amount)
+
     def get(self, client_id: str, payout_id: uuid.UUID) -> PayoutView:
         payout = self.payouts.get(payout_id)
         if payout is None or payout.client_id != client_id:
@@ -184,7 +217,8 @@ class PayoutUseCases:
                     payout_id=payout.id,
                     business_reference=payout.business_reference,
                     beneficiary_reference=payout.beneficiary_reference,
-                    money=payout.money,
+                    # The beneficiary receives the net amount; the fee stays with DiddiPay.
+                    money=payout.net_money,
                     idempotency_key=payout.idempotency_key,
                     destination=payout.destination,
                     metadata=payout.metadata,
@@ -225,6 +259,8 @@ class PayoutUseCases:
                 "business_reference": payout.business_reference,
                 "beneficiary_reference": payout.beneficiary_reference,
                 "amount": payout.money.amount,
+                "fee": payout.fee,
+                "net_amount": payout.net_money.amount,
                 "currency": payout.money.currency,
                 "status": str(payout.status),
                 "failure_reason": failure_reason(

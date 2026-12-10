@@ -284,10 +284,30 @@ class CreatePayoutRequest(BaseModel):
     beneficiary_destination: BeneficiaryDestination | None = None
     amount: MoneyAmount = Field(
         gt=0,
-        description="Positive integer amount in XOF. A decimal is rounded to the nearest franc, .5 up",
+        description=(
+            "Gross amount in XOF taken from the module: the beneficiary receives amount - fee. "
+            "A decimal is rounded to the nearest franc, .5 up"
+        ),
     )
     currency: Literal["XOF"] = "XOF"
     metadata: dict[str, Any] = Field(default_factory=dict)
+    expected_fee: int | None = Field(
+        default=None,
+        ge=0,
+        description=(
+            "Optional. The fee shown to the user (from GET /payouts/fee-quote). If DiddiPay's "
+            "fee is now different, 409 PAYOUT_FEE_CHANGED and nothing is sent"
+        ),
+    )
+
+
+class PayoutFeeQuoteResponse(BaseModel):
+    amount: int = Field(description="Gross amount asked, in XOF")
+    fee: int = Field(description="DiddiPay's fee, taken from amount")
+    net_amount: int = Field(description="What the beneficiary receives: amount - fee")
+    currency: str
+    rate_bps: int = Field(description="Fee rate in basis points (100 = 1 %)")
+    minimum: int = Field(description="Minimum fee in XOF")
 
 
 class PayoutResponse(BaseModel):
@@ -296,7 +316,9 @@ class PayoutResponse(BaseModel):
     business_reference: str
     beneficiary_reference: str
     beneficiary_destination: dict[str, Any] | None = None
-    amount: int
+    amount: int = Field(description="Gross amount taken from the module")
+    fee: int = Field(default=0, description="DiddiPay's fee, taken from amount")
+    net_amount: int = Field(description="What the beneficiary receives: amount - fee")
     currency: str
     status: Literal["pending", "processing", "succeeded", "failed", "disputed"]
     processor: str
@@ -318,4 +340,5 @@ class PayoutResponse(BaseModel):
 class PayoutFinancialSummaryResponse(BaseModel):
     payout_id: uuid.UUID
     currency: str
-    paid_out: int
+    paid_out: int = Field(description="Gross amount recorded once the payout succeeded")
+    fee: int = Field(default=0, description="DiddiPay's fee recorded once the payout succeeded")

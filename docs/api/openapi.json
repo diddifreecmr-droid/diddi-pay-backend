@@ -740,7 +740,7 @@
         "additionalProperties": false,
         "properties": {
           "amount": {
-            "description": "Positive integer amount in XOF. A decimal is rounded to the nearest franc, .5 up",
+            "description": "Gross amount in XOF taken from the module: the beneficiary receives amount - fee. A decimal is rounded to the nearest franc, .5 up",
             "exclusiveMinimum": 0.0,
             "title": "Amount",
             "type": "integer"
@@ -783,6 +783,19 @@
             "default": "XOF",
             "title": "Currency",
             "type": "string"
+          },
+          "expected_fee": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Optional. The fee shown to the user (from GET /payouts/fee-quote). If DiddiPay's fee is now different, 409 PAYOUT_FEE_CHANGED and nothing is sent",
+            "title": "Expected Fee"
           },
           "metadata": {
             "additionalProperties": true,
@@ -2572,13 +2585,63 @@
         "title": "PaymentWebhookResponse",
         "type": "object"
       },
+      "PayoutFeeQuoteResponse": {
+        "properties": {
+          "amount": {
+            "description": "Gross amount asked, in XOF",
+            "title": "Amount",
+            "type": "integer"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "fee": {
+            "description": "DiddiPay's fee, taken from amount",
+            "title": "Fee",
+            "type": "integer"
+          },
+          "minimum": {
+            "description": "Minimum fee in XOF",
+            "title": "Minimum",
+            "type": "integer"
+          },
+          "net_amount": {
+            "description": "What the beneficiary receives: amount - fee",
+            "title": "Net Amount",
+            "type": "integer"
+          },
+          "rate_bps": {
+            "description": "Fee rate in basis points (100 = 1 %)",
+            "title": "Rate Bps",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "amount",
+          "fee",
+          "net_amount",
+          "currency",
+          "rate_bps",
+          "minimum"
+        ],
+        "title": "PayoutFeeQuoteResponse",
+        "type": "object"
+      },
       "PayoutFinancialSummaryResponse": {
         "properties": {
           "currency": {
             "title": "Currency",
             "type": "string"
           },
+          "fee": {
+            "default": 0,
+            "description": "DiddiPay's fee recorded once the payout succeeded",
+            "title": "Fee",
+            "type": "integer"
+          },
           "paid_out": {
+            "description": "Gross amount recorded once the payout succeeded",
             "title": "Paid Out",
             "type": "integer"
           },
@@ -2599,6 +2662,7 @@
       "PayoutResponse": {
         "properties": {
           "amount": {
+            "description": "Gross amount taken from the module",
             "title": "Amount",
             "type": "integer"
           },
@@ -2658,6 +2722,12 @@
             "description": "Stable reason when failed: insufficient_funds, cancelled_by_user, operator_refused, expired, invalid_phone, network_unavailable, processor_error, unknown. Treat any other value as unknown.",
             "title": "Failure Reason"
           },
+          "fee": {
+            "default": 0,
+            "description": "DiddiPay's fee, taken from amount",
+            "title": "Fee",
+            "type": "integer"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -2667,6 +2737,11 @@
             "additionalProperties": true,
             "title": "Metadata",
             "type": "object"
+          },
+          "net_amount": {
+            "description": "What the beneficiary receives: amount - fee",
+            "title": "Net Amount",
+            "type": "integer"
           },
           "processor": {
             "title": "Processor",
@@ -2706,6 +2781,7 @@
           "business_reference",
           "beneficiary_reference",
           "amount",
+          "net_amount",
           "currency",
           "status",
           "processor",
@@ -7991,6 +8067,111 @@
           }
         },
         "summary": "Create Payout",
+        "tags": [
+          "payouts"
+        ]
+      }
+    },
+    "/payfund/v1/payouts/fee-quote": {
+      "get": {
+        "description": "The fee DiddiPay will take on a payout of `amount`, to show before the user confirms.",
+        "operationId": "get_payout_fee_quote_payfund_v1_payouts_fee_quote_get",
+        "parameters": [
+          {
+            "description": "Gross amount in XOF",
+            "in": "query",
+            "name": "amount",
+            "required": true,
+            "schema": {
+              "description": "Gross amount in XOF",
+              "gt": 0,
+              "title": "Amount",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "currency",
+            "required": false,
+            "schema": {
+              "const": "XOF",
+              "default": "XOF",
+              "title": "Currency",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Client-ID",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Client-Id"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Service-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Service-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutFeeQuoteResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Payout Fee Quote",
         "tags": [
           "payouts"
         ]

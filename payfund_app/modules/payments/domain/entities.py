@@ -278,6 +278,9 @@ class Payout:
     processor: str
     metadata: dict[str, Any] = field(default_factory=dict)
     destination: dict[str, Any] | None = None
+    # Ticket 419: DiddiPay's fee, taken from `money` (the gross amount the module pays).
+    # The beneficiary receives net_money. 0 on payouts created before fees existed.
+    fee: int = 0
     id: uuid.UUID = field(default_factory=uuid.uuid4)
     status: PayoutStatus = PayoutStatus.PENDING
     provider_reference: str | None = None
@@ -286,6 +289,17 @@ class Payout:
     failure_message: str | None = None
     created_at: datetime = field(default_factory=utc_now)
     updated_at: datetime = field(default_factory=utc_now)
+
+    def __post_init__(self) -> None:
+        if isinstance(self.fee, bool) or not isinstance(self.fee, int) or self.fee < 0:
+            raise InvalidAmount("payout fee must be a non-negative integer")
+        if self.fee >= self.money.amount:
+            raise InvalidAmount("payout fee must be lower than the payout amount")
+
+    @property
+    def net_money(self) -> Money:
+        """What the provider sends to the beneficiary."""
+        return Money(self.money.amount - self.fee, self.money.currency)
 
     def apply_provider_status(
         self,

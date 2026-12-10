@@ -64,6 +64,8 @@ def _payout(status):
         beneficiary_reference="restaurant:1",
         destination=None,
         money=SimpleNamespace(amount=4500, currency="XOF"),
+        fee=0,
+        net_money=SimpleNamespace(amount=4500, currency="XOF"),
         status=status,
         processor="pawapay",
         provider_status="FAILED",

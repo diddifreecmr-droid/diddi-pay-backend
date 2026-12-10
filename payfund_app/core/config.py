@@ -23,6 +23,15 @@ class PaymentCallbackSettings(BaseModel):
         return value
 
 
+class PayoutFeeSettings(BaseModel):
+    """One payout fee rule (ticket 419): rate in basis points (100 = 1 %) and a minimum."""
+
+    model_config = {"extra": "forbid"}
+
+    rate_bps: int = Field(default=0, ge=0, le=10_000)
+    minimum: int = Field(default=0, ge=0)
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=".env", extra="ignore", hide_input_in_errors=True, populate_by_name=True
@@ -193,6 +202,10 @@ class Settings(BaseSettings):
     # not in E.164. Off: accepted and logged as payment.payer_fields_missing.
     payment_strict_payer_fields: bool = False
     payment_callback_targets: dict[str, PaymentCallbackSettings] = Field(default_factory=dict)
+    # Ticket 419: payout fee per S2S client_id, with "default" for clients not listed.
+    # Empty (or no "default") = no fee. Example:
+    # default entry plus one per client_id, each with rate_bps (100 = 1 %) and minimum (XOF).
+    payment_payout_fees: dict[str, PayoutFeeSettings] = Field(default_factory=dict)
     payment_event_transport: Literal["http_callback", "redis_stream"] = "http_callback"
     payment_redis_stream: str = "diddipay.payment.events.v1"
     payment_checkout_return_targets: dict[str, AnyHttpUrl] = Field(default_factory=dict)

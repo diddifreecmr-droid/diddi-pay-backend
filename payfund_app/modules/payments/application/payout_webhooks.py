@@ -93,7 +93,8 @@ class PayoutWebhookUseCases:
             self.uow.commit()
             return PayoutWebhookOutcome("ignored", event.event_key)
 
-        if event.amount is not None and event.amount != payout.money.amount:
+        # The provider sends the net amount (gross minus DiddiPay's fee, ticket 419).
+        if event.amount is not None and event.amount != payout.net_money.amount:
             self.events.mark(
                 row,
                 status="failed",

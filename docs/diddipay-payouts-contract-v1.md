@@ -40,10 +40,15 @@ Idempotency-Key: <cle stable par versement>
   },
   "amount": 4500,
   "currency": "XOF",
-  "metadata": {}
+  "metadata": {},
+  "expected_fee": 100
 }
 ```
 
+- `amount` : montant **brut** retire au module. Le beneficiaire recoit `amount - fee`
+  (voir « Frais »).
+- `expected_fee` (optionnel) : les frais montres a l'utilisateur (`GET /payouts/fee-quote`).
+  Si les frais ont change depuis : `409 PAYOUT_FEE_CHANGED`, rien n'est envoye.
 - `beneficiary_reference` : identifiant metier opaque, defini et interprete uniquement par
   le module appelant (ex. un UUID de restaurant). DiddiPay ne l'interprete jamais.
 - `beneficiary_destination` : **ou va l'argent**. Voir section suivante - c'est la partie
@@ -62,6 +67,8 @@ Reponse `201` :
   "beneficiary_reference": "restaurant:rest-7",
   "beneficiary_destination": {"type": "mobile_money", "phone": "+2250700000789", "network": "mtn"},
   "amount": 4500,
+  "fee": 100,
+  "net_amount": 4400,
   "currency": "XOF",
   "status": "processing",
   "processor": "pawapay",
@@ -171,8 +178,8 @@ pour les payouts. Meme enveloppe signee `{id, type, occurred_at, data}`, meme en
 - `type` : `payout.pending`, `payout.processing`, `payout.succeeded`, `payout.failed`.
   Un evenement a la creation, puis un a chaque changement de statut. Un module peut ignorer
   `pending` / `processing` et n'agir que sur `succeeded` / `failed`.
-- `data` : `payout_id`, `business_reference`, `beneficiary_reference`, `amount`, `currency`,
-  `status`, `failure_reason`, `metadata`.
+- `data` : `payout_id`, `business_reference`, `beneficiary_reference`, `amount`, `fee`,
+  `net_amount`, `currency`, `status`, `failure_reason`, `metadata`.
 - Le handler doit repondre 2xx a un type qu'il ne connait pas, sinon DiddiPay relance.
 - Notification perdue : relire `GET /payfund/v1/payouts?business_reference=...`.
 
@@ -186,11 +193,32 @@ Envoyer du E.164 des maintenant.
 
 ## Frais
 
-DiddiPay ne preleve **aucun frais** sur un payout : le montant envoye (`amount`) est le montant
-demande au processeur. Il n'y a pas de champ frais dans la requete ni dans la reponse. Les frais
-du prestataire (PawaPay) sont factures a DiddiFree sur son compte, pas au module. Un module qui
-veut des frais de retrait les retient lui-meme et envoie `amount` = montant demande - ses frais.
-Politique de frais commune : pas encore decidee (a voir avec le PM).
+DiddiPay gere les frais de retrait (ticket 419). Les modules ne les calculent pas.
+
+- **Retires du montant** : le module envoie `amount` (brut, ce qu'il retire au vendeur ou au
+  chauffeur). DiddiPay garde `fee` et fait envoyer `net_amount = amount - fee` par le
+  prestataire.
+- **Regle** : `fee = max(minimum, amount x rate_bps / 10 000)`, arrondi au franc, ,5 vers le
+  haut. Reglee par module dans `PAYMENT_PAYOUT_FEES` (une entree par `client_id`, plus
+  `default`). Pas de regle = aucun frais. Les taux peuvent changer sans nouvelle version.
+- **Connaitre les frais avant** : afficher a l'utilisateur ce que renvoie
+
+  ```http
+  GET /payfund/v1/payouts/fee-quote?amount=10000&currency=XOF
+  ```
+
+  (scope `diddipay:payouts:read`) ->
+  `{"amount": 10000, "fee": 100, "net_amount": 9900, "currency": "XOF", "rate_bps": 100, "minimum": 100}`.
+  Renvoyer ce `fee` dans `expected_fee` au `POST /payouts` pour etre sur de prelever ce qui a
+  ete affiche (sinon `409 PAYOUT_FEE_CHANGED`, `details: {expected_fee, fee}` : reafficher).
+- **Montant trop petit** : si `fee >= amount`, `422 PAYOUT_AMOUNT_BELOW_FEE`
+  (`details: {amount, fee}`).
+- **Retrait rate** : rien n'est preleve. Le prestataire n'envoie rien, DiddiPay n'inscrit rien ;
+  le module rend `amount` entier a l'utilisateur sur `payout.failed`.
+- **Replay** : un replay avec la meme `Idempotency-Key` renvoie les frais enregistres, meme si
+  la regle a change depuis.
+- Les frais du prestataire (PawaPay) restent factures a DiddiFree.
+- Payouts crees avant le ticket 419 : `fee = 0`, `net_amount = amount`.
 
 ## Brancher un nouveau module (liste de controle)
 

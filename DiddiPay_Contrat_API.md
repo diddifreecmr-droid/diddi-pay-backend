@@ -680,6 +680,8 @@ Erreurs principales :
 | `422` | `PAYMENT_METHOD_UNAVAILABLE` | Aucun adaptateur ne couvre la combinaison demandee |
 | `422` | `NETWORK_REQUIRED` | `channel=mobile_money` sans `network` (seulement si `PAYMENT_STRICT_PAYER_FIELDS=true`, ticket 227) |
 | `422` | `PHONE_INVALID_FORMAT` | Telephone hors E.164, ex. `+2250700000000` ; `details.field` donne le champ (seulement si `PAYMENT_STRICT_PAYER_FIELDS=true`) |
+| `409` | `PAYOUT_FEE_CHANGED` | Payout : `expected_fee` different des frais actuels ; `details: {expected_fee, fee}`. Rien n'est envoye (ticket 419) |
+| `422` | `PAYOUT_AMOUNT_BELOW_FEE` | Payout : le montant ne couvre pas les frais ; `details: {amount, fee}` (ticket 419) |
 | `422` | validation FastAPI | Corps, UUID, enum ou limite invalide |
 
 ## 12. Sante et exploitation
@@ -739,7 +741,9 @@ Disponible :
 - payout/retrait via le nouveau coeur orchestrateur, agnostique au rail — voir le contrat
   dedie [`docs/diddipay-payouts-contract-v1.md`](docs/diddipay-payouts-contract-v1.md) pour
   le detail et les limites actuelles (seul `mobile_money` mtn/orange/moov est reellement
-  cable aujourd'hui, pas Wave).
+  cable aujourd'hui, pas Wave). Frais de retrait geres par DiddiPay (ticket 419) : retires de
+  `amount`, connus avant par `GET /payfund/v1/payouts/fee-quote`, aucun tant que
+  `PAYMENT_PAYOUT_FEES` est vide.
 
 Pas encore a considerer comme disponible tant que les sprints correspondants ne sont pas livres :
 
