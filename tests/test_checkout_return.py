@@ -141,3 +141,57 @@ def test_target_and_legacy_callback_cannot_be_combined():
             legacy_callback_url="https://go-staging.diddifree.com/payments/return",
         )
     assert error.value.code == "PAYMENT_RETURN_TARGET_CONFLICT"
+
+
+# Ticket 404: return_context, one opaque value added to the configured return URL.
+
+
+def test_return_context_is_added_to_the_configured_url():
+    result = resolve_checkout_return_url(
+        settings=settings(),
+        client_id="diddigo-staging",
+        return_target="app",
+        legacy_callback_url=None,
+        return_context="ride.42_abc-XYZ",
+    )
+    assert (
+        result == "https://go-staging.diddifree.com/payments/return?return_context=ride.42_abc-XYZ"
+    )
+
+
+def test_return_context_keeps_the_configured_query_and_replaces_its_own_param():
+    result = resolve_checkout_return_url(
+        settings=settings(
+            payment_checkout_return_targets={
+                "diddigo-staging:app": "https://go.example/return?app=1&return_context=old"
+            }
+        ),
+        client_id="diddigo-staging",
+        return_target="app",
+        legacy_callback_url=None,
+        return_context="new",
+    )
+    assert result == "https://go.example/return?app=1&return_context=new"
+
+
+def test_no_return_context_leaves_the_configured_url_unchanged():
+    result = resolve_checkout_return_url(
+        settings=settings(),
+        client_id="diddigo-staging",
+        return_target="app",
+        legacy_callback_url=None,
+    )
+    assert result == "https://go-staging.diddifree.com/payments/return"
+
+
+@pytest.mark.parametrize("legacy", [None, "https://go-staging.diddifree.com/payments/return"])
+def test_return_context_without_return_target_is_refused(legacy):
+    with pytest.raises(UnprocessableEntity) as error:
+        resolve_checkout_return_url(
+            settings=settings(payment_callback_url_fallback_enabled=True),
+            client_id="diddigo-staging",
+            return_target=None,
+            legacy_callback_url=legacy,
+            return_context="ride-42",
+        )
+    assert error.value.code == "PAYMENT_RETURN_CONTEXT_WITHOUT_TARGET"

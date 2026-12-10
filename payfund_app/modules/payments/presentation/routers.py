@@ -183,12 +183,15 @@ def create_payment_intent(
         phone_field="customer_phone",
     )
     try:
-        command_data = payload.model_dump(exclude={"return_target", "callback_url"})
+        command_data = payload.model_dump(
+            exclude={"return_target", "return_context", "callback_url"}
+        )
         callback_url = resolve_checkout_return_url(
             settings=get_settings(),
             client_id=client.client_id,
             return_target=payload.return_target,
             legacy_callback_url=payload.callback_url,
+            return_context=payload.return_context,
         )
         view = _use_cases(session, processors).create(
             CreatePaymentIntentCommand(

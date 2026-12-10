@@ -39,6 +39,16 @@ class CreatePaymentIntentRequest(BaseModel):
         max_length=64,
         description="Server-configured checkout return target name",
     )
+    return_context: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=128,
+        pattern=r"^[A-Za-z0-9._-]+$",
+        description=(
+            "Optional opaque value, only with return_target. Added to the configured "
+            "return URL as ?return_context=<value> (ticket 404)"
+        ),
+    )
     callback_url: str | None = Field(
         default=None,
         max_length=2048,

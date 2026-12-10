@@ -123,6 +123,7 @@ A processor is registered only when its credentials are set (`get_processor_regi
 | Scope names, audience `diddipay`, client-id allowlists | `diddifree-auth` (client registration) and every S2S caller | Callers get 401/403. |
 | Turning off `PAYMENT_SERVICE_KEY_FALLBACK_ENABLED` or `PAYMENT_CALLBACK_URL_FALLBACK_ENABLED` | `diddi-go-backend`, `diddi-send`, `diddifood-backend` | Callers still on `X-Service-Key` or raw `callback_url` are refused. |
 | `PAYMENT_CHECKOUT_RETURN_TARGETS` keys | modules sending `return_target` | `422 PAYMENT_RETURN_TARGET_FORBIDDEN`. |
+| `return_context` (ticket 404, additive) | modules sending `return_target` that need a per-payment value on return (DiddiGo) | Added to the configured URL as `?return_context=<value>`; `[A-Za-z0-9._-]{1,128}`, else 422 validation; without `return_target`: `422 PAYMENT_RETURN_CONTEXT_WITHOUT_TARGET`. Contract-change tickets to diddi-go-backend, diddi-send, diddifood-backend, diddi-shop. |
 | `/wallet/*`, `/fund/*` user routes, step-up or PIN behaviour | `diddifree-frontend` | Wallet and DiddiFund screens. |
 | `/wallet/ops/*`, `/internal/backoffice/*`, `docs/manifests/diddipay-backoffice-v1.json` | `diddi-admin` | Backoffice screens and commands fail. |
 | `/internal/support/*` | `diddi-support` (and `diddi-comms`, which hosts it) | Support payment context and refunds. |
