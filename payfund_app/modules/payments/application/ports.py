@@ -86,6 +86,11 @@ class InitializePaymentRequest:
     metadata: Mapping[str, Any] = field(default_factory=dict)
 
 
+# Ticket 606: provider_status of a hosted payment page the customer has not paid yet (the
+# provider does not know the payment at all). Reconciliation gives it up after the page life.
+PAGE_NOT_YET_COMPLETED = "page_not_yet_completed"
+
+
 @dataclass(frozen=True, slots=True)
 class ProviderResult:
     provider_reference: str

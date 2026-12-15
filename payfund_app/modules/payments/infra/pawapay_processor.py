@@ -57,6 +57,7 @@ from payfund_app.modules.payments.application.errors import (
 )
 from payfund_app.shared_kernel.money_rounding import round_money
 from payfund_app.modules.payments.application.ports import (
+    PAGE_NOT_YET_COMPLETED,
     InitializePaymentRequest,
     PaymentDirection,
     PayoutRequest,
@@ -292,11 +293,11 @@ class PawapayPaymentProcessor(PawapayCallbacks):
             # PawaPay's system at all until the customer actually opens and acts on the hosted
             # page (verified live) -- NOT_FOUND here just means "still waiting", same as
             # PENDING/PROCESSING. The page link expires after 15 minutes; a genuinely abandoned
-            # session is left to the existing max-age reconciliation timeout, not detected here.
+            # session is given up by reconciliation after PAYMENT_PAGE_LIFETIME (ticket 606).
             return ProviderResult(
                 provider_reference=provider_reference,
                 status=AttemptStatus.PROCESSING,
-                provider_status="page_not_yet_completed",
+                provider_status=PAGE_NOT_YET_COMPLETED,
             )
         data = body.get("data") or {}
         provider_status = str(data.get("status") or "unknown").lower()
