@@ -285,7 +285,8 @@ class PayoutUseCases:
                 continue
             try:
                 result = processor.verify_payout(payout.provider_reference)
-            except (ProcessorCallUncertain, OSError):
+            # Ticket 615: a refused call (ProcessorRequestRejected) must not stop the batch.
+            except (ProcessorCallUncertain, ProcessorRequestRejected, OSError):
                 pending += 1
                 self.uow.commit()
                 continue

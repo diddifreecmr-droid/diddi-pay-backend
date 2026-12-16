@@ -14,7 +14,10 @@ import json
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 
-from payfund_app.modules.payments.application.errors import ProcessorCallUncertain
+from payfund_app.modules.payments.application.errors import (
+    ProcessorCallUncertain,
+    ProcessorRequestRejected,
+)
 from payfund_app.modules.payments.application.ports import RefundProviderEvent
 from payfund_app.modules.payments.application.processor_router import ProcessorRoutingError
 from payfund_app.modules.payments.application.refund_webhooks import RefundWebhookUseCases
@@ -82,6 +85,9 @@ class RefundReconciliationUseCases:
             result = processor.verify_refund(provider_reference)
         except ProcessorCallUncertain:
             return "pending", "uncertain"
+        except ProcessorRequestRejected:
+            # Ticket 615: the provider refused the call; try again next cycle, go on with others.
+            return "pending", "rejected"
         if result.status not in {RefundStatus.SUCCEEDED, RefundStatus.FAILED}:
             return "pending", result.provider_status
 
