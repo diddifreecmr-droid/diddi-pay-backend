@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
 from payfund_app.modules.payments.application.errors import ProcessorCallUncertain
+from payfund_app.modules.payments.application.ports import PAGE_NOT_YET_COMPLETED
 from payfund_app.modules.payments.application.processor_router import (
     ProcessorRoutingError,
 )
@@ -104,10 +105,13 @@ class PaymentReconciliationUseCases:
                 self.uow.commit()
                 continue
             status = result.status
-            if (
-                status == AttemptStatus.REQUIRES_ACTION
-                and attempt.created_at <= now - PAYMENT_PAGE_LIFETIME
-            ):
+            page_never_completed = status == AttemptStatus.REQUIRES_ACTION or (
+                # Ticket 606: the provider still does not know the payment (PawaPay page never
+                # paid). Without this the payment stays "processing" forever.
+                status == AttemptStatus.PROCESSING
+                and result.provider_status == PAGE_NOT_YET_COMPLETED
+            )
+            if page_never_completed and attempt.created_at <= now - PAYMENT_PAGE_LIFETIME:
                 # Ticket 022: the customer never completed the page; give up now.
                 status = AttemptStatus.FAILED
                 attempt.failure_code = PAYMENT_PAGE_EXPIRED
