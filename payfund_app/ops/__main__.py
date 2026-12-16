@@ -127,6 +127,30 @@ def _build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _worker_step(session, name: str, step, errors: list[str]):
+    """Run one worker step; on error roll back, record it and return an empty summary."""
+    try:
+        return step(session)
+    except Exception as exc:  # noqa: BLE001 - one failing step must not stop the others
+        session.rollback()
+        emit(
+            "error",
+            "ops.payment_worker.step_failed",
+            step=name,
+            error=str(exc),
+            exception_type=type(exc).__name__,
+        )
+        errors.append(f"{name}: {type(exc).__name__}")
+        return _EmptySummary()
+
+
+class _EmptySummary:
+    """Stands in for a step summary when the step failed: every counter reads 0."""
+
+    def __getattr__(self, _name: str) -> int:
+        return 0
+
+
 def _run_payment_worker(args) -> int:
     import atexit
 
@@ -152,9 +176,16 @@ def _run_payment_worker(args) -> int:
     while not stopping.is_set():
         try:
             with worker_cycle(), SessionLocal() as session:
-                reconciliation = reconcile_pending_payment_intents(session)
-                payout_reconciliation = reconcile_pending_payouts(session)
-                reconcile_pending_refunds(session)
+                # Ticket 615: each step runs even if an earlier one fails, so events already
+                # decided still reach the modules. The cycle is still reported unhealthy.
+                step_errors: list[str] = []
+                reconciliation = _worker_step(
+                    session, "payments", reconcile_pending_payment_intents, step_errors
+                )
+                payout_reconciliation = _worker_step(
+                    session, "payouts", reconcile_pending_payouts, step_errors
+                )
+                _worker_step(session, "refunds", reconcile_pending_refunds, step_errors)
                 delivery = deliver_payment_events(session)
                 queue = payment_event_delivery_status(session)
                 try:
@@ -163,7 +194,11 @@ def _run_payment_worker(args) -> int:
                     session.rollback()
                     emit("error", "telemetry.queue.failed")
                 _emit_worker_cycle(reconciliation, payout_reconciliation, delivery, queue)
-            record_worker_heartbeat(get_settings().payment_worker_heartbeat_path, healthy=True)
+            record_worker_heartbeat(
+                get_settings().payment_worker_heartbeat_path,
+                healthy=not step_errors,
+                error="; ".join(step_errors) or None,
+            )
         except Exception as exc:  # noqa: BLE001 - worker must retry after transient failures
             emit(
                 "error",

@@ -7,7 +7,10 @@ import json
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
-from payfund_app.modules.payments.application.errors import ProcessorCallUncertain
+from payfund_app.modules.payments.application.errors import (
+    ProcessorCallUncertain,
+    ProcessorRequestRejected,
+)
 from payfund_app.modules.payments.application.ports import PAGE_NOT_YET_COMPLETED
 from payfund_app.modules.payments.application.processor_router import (
     ProcessorRoutingError,
@@ -75,6 +78,16 @@ class PaymentReconciliationUseCases:
                 result = processor.verify_payment(attempt.provider_reference)
             except ProcessorCallUncertain as exc:
                 self._log(attempt, "failed", {"reason": str(exc), "outcome": "unknown"})
+                pending += 1
+                self.uow.commit()
+                continue
+            except ProcessorRequestRejected as exc:
+                # Ticket 615: the provider refused the call (for example bad credentials). Keep
+                # the attempt as it is, check it again after minimum_age, and go on with the
+                # others: one refused provider must not stop every payment, payout and event.
+                self._log(attempt, "failed", {"reason": str(exc), "outcome": "provider_rejected"})
+                attempt.updated_at = now
+                self.attempts.save(attempt)
                 pending += 1
                 self.uow.commit()
                 continue
