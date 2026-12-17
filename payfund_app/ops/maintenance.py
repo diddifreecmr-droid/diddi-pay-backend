@@ -313,7 +313,7 @@ def deliver_payment_events(
 
 
 def reconcile_pending_payment_intents(
-    session: Session, *, minimum_age_seconds: int = 300, limit: int = 100
+    session: Session, *, minimum_age_seconds: int | None = None, limit: int = 100
 ) -> ReconciliationSummary:
     """Verify pending processor attempts and persist all success side effects."""
     result = PaymentReconciliationUseCases(
@@ -331,8 +331,18 @@ def reconcile_pending_payment_intents(
         failed=result.failed,
         pending=result.pending,
         mismatched=result.mismatched,
+        timed_out=len(result.timed_out),
     )
     emit("info", "ops.payment_intents.reconciled", **asdict(result))
+    if result.timed_out:
+        # Ticket 656: one clear signal per given-up payment, for support / admin. No user data.
+        emit(
+            "error",
+            "payment.verification.timed_out",
+            attempt_ids=list(result.timed_out),
+            failure_code="PAYMENT_VERIFICATION_TIMEOUT",
+            action="support: check the payment with the provider, then settle it by hand",
+        )
     return result
 
 

@@ -54,6 +54,14 @@ groups:
           summary: Repeated provider webhook signature rejections
           description: Verify the webhook secret and investigate possible unauthorized traffic.
 
+      - alert: DiddiPayPaymentVerificationTimedOut
+        expr: increase(diddipay_reconciliation_results_total{outcome="timed_out"}[15m]) > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: DiddiPay gave up a payment with no final provider answer after 2 hours
+          description: Support must check it with the provider and settle it by hand (ticket 656). Log event payment.verification.timed_out lists the attempts.
+
       - alert: DiddiPayOutboxDeadLetters
         expr: diddipay_outbox_events{status="dead_letter"} > 0
         for: 1m

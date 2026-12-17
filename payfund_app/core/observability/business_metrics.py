@@ -81,7 +81,7 @@ _PROVIDER_OPERATIONS = frozenset(
 )
 _PROVIDER_OUTCOMES = frozenset({"returned", "http_error", "transport_error"})
 _WEBHOOK_OUTCOMES = frozenset({"processed", "duplicate", "ignored", "failed", "rejected"})
-_RECONCILIATION_OUTCOMES = frozenset({"succeeded", "failed", "pending", "mismatched"})
+_RECONCILIATION_OUTCOMES = frozenset({"succeeded", "failed", "pending", "mismatched", "timed_out"})
 _DELIVERY_OUTCOMES = frozenset({"delivered", "retried", "unavailable"})
 _OUTBOX_STATUSES = frozenset({"pending", "delivering", "delivered", "dead_letter"})
 
@@ -128,7 +128,13 @@ def observe_webhook(*, provider: str, outcome: str) -> None:
 
 
 def observe_reconciliation_summary(
-    *, provider: str, succeeded: int, failed: int, pending: int, mismatched: int = 0
+    *,
+    provider: str,
+    succeeded: int,
+    failed: int,
+    pending: int,
+    mismatched: int = 0,
+    timed_out: int = 0,
 ) -> None:
     if not get_settings().metrics_enabled:
         return
@@ -138,6 +144,7 @@ def observe_reconciliation_summary(
         "failed": failed,
         "pending": pending,
         "mismatched": mismatched,
+        "timed_out": timed_out,
     }.items():
         if count > 0:
             RECONCILIATION_RESULTS_TOTAL.labels(provider_label, outcome).inc(count)
