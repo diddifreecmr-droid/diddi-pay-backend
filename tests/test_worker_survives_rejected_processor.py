@@ -110,7 +110,7 @@ def _event_types(session, intent):
 def test_rejected_provider_does_not_stop_a_paid_pawapay_payment(session):
     # The CinetPay attempt is the oldest, so it comes first in the batch (as on staging).
     rejected, _ = _payment(
-        session, processor="cinetpay", status=AttemptStatus.REQUIRES_ACTION, minutes_ago=60 * 24
+        session, processor="cinetpay", status=AttemptStatus.REQUIRES_ACTION, minutes_ago=90
     )
     paid, _ = _payment(
         session, processor="pawapay", status=AttemptStatus.REQUIRES_ACTION, minutes_ago=10
@@ -129,7 +129,7 @@ def test_rejected_provider_does_not_stop_a_paid_pawapay_payment(session):
 
 def test_rejected_attempt_goes_to_the_back_of_the_queue(session):
     _, attempt = _payment(
-        session, processor="cinetpay", status=AttemptStatus.REQUIRES_ACTION, minutes_ago=60 * 24
+        session, processor="cinetpay", status=AttemptStatus.REQUIRES_ACTION, minutes_ago=90
     )
     before = datetime.now(UTC) - timedelta(seconds=5)
 
@@ -143,9 +143,7 @@ def test_rejected_attempt_goes_to_the_back_of_the_queue(session):
 
 
 def test_rejected_attempt_does_not_block_the_page_expiry(session):
-    _payment(
-        session, processor="cinetpay", status=AttemptStatus.REQUIRES_ACTION, minutes_ago=60 * 24
-    )
+    _payment(session, processor="cinetpay", status=AttemptStatus.REQUIRES_ACTION, minutes_ago=90)
     unpaid, _ = _payment(
         session, processor="pawapay", status=AttemptStatus.PROCESSING, minutes_ago=61
     )

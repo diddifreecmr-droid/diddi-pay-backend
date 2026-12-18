@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import uuid
+from collections.abc import Sequence
 from datetime import datetime, timedelta
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import case, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -204,8 +205,19 @@ class PaymentAttemptRepository:
         older_than: datetime,
         limit: int = 100,
         closed_created_after: datetime | None = None,
+        checked_before_by_age: Sequence[tuple[datetime, datetime]] = (),
+        window_start: datetime | None = None,
     ) -> list[PaymentAttempt]:
-        waiting = PaymentAttemptRecord.status.in_(["requires_action", "processing", "unknown"])
+        """Attempts to check with their provider now.
+
+        `older_than`: last check (updated_at) at or before this. Ticket 656: with
+        `checked_before_by_age` [(created_after, checked_before), ...] a young attempt is checked
+        more often: the first pair whose created_after < created_at gives the limit, else
+        `older_than`. With `window_start`, a waiting attempt created at or before it is always
+        returned, so the caller can close it without calling the provider.
+        """
+        waiting_statuses = ["requires_action", "processing", "unknown"]
+        waiting = PaymentAttemptRecord.status.in_(waiting_statuses)
         if closed_created_after is not None:
             # Tickets 226 / 022: a cancelled or failed payment whose page may still be paid is
             # re-checked too, for a limited time.
@@ -214,12 +226,30 @@ class PaymentAttemptRepository:
                 PaymentAttemptRecord.status.in_(["cancelled", "failed"])
                 & (PaymentAttemptRecord.created_at >= closed_created_after),
             )
+        checked_before = (
+            case(
+                *[
+                    (PaymentAttemptRecord.created_at > created_after, limit_at)
+                    for created_after, limit_at in checked_before_by_age
+                ],
+                else_=older_than,
+            )
+            if checked_before_by_age
+            else older_than
+        )
+        due = PaymentAttemptRecord.updated_at <= checked_before
+        if window_start is not None:
+            due = or_(
+                due,
+                PaymentAttemptRecord.status.in_(waiting_statuses)
+                & (PaymentAttemptRecord.created_at <= window_start),
+            )
         rows = self.session.scalars(
             select(PaymentAttemptRecord)
             .where(
                 waiting,
                 PaymentAttemptRecord.provider_reference.is_not(None),
-                PaymentAttemptRecord.updated_at <= older_than,
+                due,
             )
             .order_by(PaymentAttemptRecord.updated_at)
             .limit(limit)

@@ -37,6 +37,8 @@ _BY_CODE: dict[str, FailureReason] = {
     "AMOUNT_OUT_OF_BOUNDS": FailureReason.OPERATOR_REFUSED,
     # DiddiPay gave up on a page the customer never completed (ticket 022)
     "PAYMENT_PAGE_EXPIRED": FailureReason.EXPIRED,
+    # DiddiPay got no final answer from the provider within 2 hours (ticket 656)
+    "PAYMENT_VERIFICATION_TIMEOUT": FailureReason.EXPIRED,
     # Operator / network side
     "PROVIDER_TEMPORARILY_UNAVAILABLE": FailureReason.NETWORK_UNAVAILABLE,
     "INVALID_PROVIDER": FailureReason.NETWORK_UNAVAILABLE,
